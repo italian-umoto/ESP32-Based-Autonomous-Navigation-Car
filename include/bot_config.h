@@ -3,10 +3,10 @@
 
 #define BOT_ID 1
 
-#if BOT_ID == 2
+#if BOT_ID == 1
 constexpr DetectedColor PRIMARY = DetectedColor::Blue;
 constexpr int TURN_DEG = -80;
-#elif BOT_ID == 1
+#elif BOT_ID == 2
 constexpr DetectedColor PRIMARY = DetectedColor::Red;
 constexpr int TURN_DEG = 80;
 #else
