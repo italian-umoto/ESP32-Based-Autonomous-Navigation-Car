@@ -46,6 +46,7 @@ private:
   // helpers
   bool buttonPressed();
   void showState();
+  void waitForCommandAndAck(int command);
 
   // mode and state
   bool solo = false;

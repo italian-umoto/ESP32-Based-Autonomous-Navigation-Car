@@ -24,7 +24,6 @@ void colorInit() {
   analogReadResolution(12);
   analogSetPinAttenuation(LEFT_COLOR_SENSOR_PIN, ADC_11db);
   analogSetPinAttenuation(RIGHT_COLOR_SENSOR_PIN, ADC_11db);
-
 }
 
 struct SensorPair {
@@ -41,11 +40,7 @@ static SensorPair readAverage() {
     delayMicroseconds(100);
   }
 
-  return {
-    int(left / NUM_SAMPLES),
-    int(right / NUM_SAMPLES)
-  };
-
+  return {int(left / NUM_SAMPLES), int(right / NUM_SAMPLES)};
 }
 
 // Measure and subtract ambient separately for each LED
@@ -63,10 +58,8 @@ static SensorPair readReflection(int ledPin) {
 
   digitalWrite(ledPin, LOW);
 
-  return {
-    max(0, illuminated.left - ambient.left),
-    max(0, illuminated.right - ambient.right)
-  };
+  return {max(0, illuminated.left - ambient.left),
+          max(0, illuminated.right - ambient.right)};
 }
 
 static ColorReading rawReading(int red, int green, int blue) {
@@ -74,7 +67,6 @@ static ColorReading rawReading(int red, int green, int blue) {
   const float intensity = float(red + green + blue);
 
   return {float(red), float(green), float(blue), red, green, blue, intensity};
-
 }
 
 ColorReadings readColors() {
@@ -85,10 +77,8 @@ ColorReadings readColors() {
 
   resetLED();
 
-  return {
-    rawReading(red.left, green.left, blue.left),
-    rawReading(red.right, green.right, blue.right)
-  };
+  return {rawReading(red.left, green.left, blue.left),
+          rawReading(red.right, green.right, blue.right)};
 }
 
 DetectedColor classifyColor(const ColorReading &reading) {
@@ -107,9 +97,7 @@ DetectedColor classifyColor(const ColorReading &reading) {
   }
 
   // RED
-  if (r >= 250 &&
-      g <= 600 &&
-      b <= 570) {
+  if (r >= 250 && g <= 600 && b <= 570) {
     return DetectedColor::Red;
   }
 
@@ -117,32 +105,29 @@ DetectedColor classifyColor(const ColorReading &reading) {
   return DetectedColor::Dark;
 }
 
+float targetStrength(const ColorReading &reading, DetectedColor target) {
 
-float targetStrength(const ColorReading &reading,
-                     DetectedColor target) {
-
-  if (target == DetectedColor::Dark ||
-      classifyColor(reading) != target) {
+  if (target == DetectedColor::Dark || classifyColor(reading) != target) {
     return 0.0f;
   }
 
   float strength = 0.0f;
 
   switch (target) {
-    case DetectedColor::Red:
-      strength = (reading.red - 108.0f) / 283.0f;
-      break;
+  case DetectedColor::Red:
+    strength = (reading.red - 108.0f) / 283.0f;
+    break;
 
-    case DetectedColor::Blue:
-      strength = (reading.red - 108.0f) / 65.0f;
-      break;
+  case DetectedColor::Blue:
+    strength = (reading.red - 108.0f) / 65.0f;
+    break;
 
-    case DetectedColor::Yellow:
-      strength = (reading.red - 108.0f) / 737.0f;
-      break;
+  case DetectedColor::Yellow:
+    strength = (reading.red - 108.0f) / 737.0f;
+    break;
 
-    default:
-      return 0.0f;
+  default:
+    return 0.0f;
   }
 
   return constrain(strength, 0.0f, 1.0f);
@@ -167,14 +152,8 @@ const char *colorToString(DetectedColor color) {
   return "Unknown";
 }
 
-void printReading(const ColorReading &reading,
-                  DetectedColor color) {
-  Serial.printf(
-    "R:%d G:%d B:%d intensity:%5.3f color:%-6s\n",
-    reading.rawRed,
-    reading.rawGreen,
-    reading.rawBlue,
-    reading.intensity,
-    colorToString(color)
-  );
+void printReading(const ColorReading &reading, DetectedColor color) {
+  Serial.printf("R:%d G:%d B:%d intensity:%5.3f color:%-6s\n", reading.rawRed,
+                reading.rawGreen, reading.rawBlue, reading.intensity,
+                colorToString(color));
 }

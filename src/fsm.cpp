@@ -10,6 +10,8 @@
 #include <esp_random.h>
 #include <esp_timer.h>
 
+#define JOINT_DEMO
+
 const char *CLIENT_ID_FSM = "MAGICSMOKE67";
 
 static constexpr float FORWARD_CPS = 1300;
@@ -31,10 +33,23 @@ static constexpr int CMD_PIVOT_CCW = 4;  // altValue = speed (cps)
 static constexpr int CMD_TURN_RIGHT = 5; // altValue = radius (mm)
 static constexpr int CMD_TURN_LEFT = 6;  // altValue = radius (mm)
 static constexpr int CMD_START_ROUTE = 7;
+static constexpr int CMD_PRIMARY_FOUND = 8;
+static constexpr int CMD_JOINT_START = 9;
+static constexpr int CMD_ACK = 10;
+static constexpr int CMD_FINISHED = 11;
 
 // for button and onboard LED
 static constexpr uint32_t BUTTON_DEBOUNCE_MS = 10;
 static constexpr uint8_t BRIGHT = 64;
+
+struct CommSignals {
+  const char *start;
+  const char *primaryFound;
+  const char *ack;
+  const char *returned;
+};
+
+CommSignals signals = {"start", "primaryFound", "ack", "returned"};
 
 struct Rgb {
   uint8_t r, g, b;
@@ -124,7 +139,6 @@ void FSM::handleCommand() {
 
 static constexpr uint32_t TELEMETRY_PERIOD_MS = 100;
 
-
 void FSM::readSensors() {
   const CollisionReading collision = readCollisionDetection();
   wall = collision.imminent_collision;
@@ -144,37 +158,27 @@ void FSM::readSensors() {
 
     char msg[256];
 
-    snprintf(
-      msg,
-      sizeof(msg),
-      "%s color: boot=%08lx seq=%lu t_ms=%llu "
-      "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collison: %d",
-      CLIENT_ID_FSM,
-      (unsigned long)bootId,
-      (unsigned long)sequence++,
-      (unsigned long long)(esp_timer_get_time() / 1000),
+    snprintf(msg, sizeof(msg),
+             "%s color: boot=%08lx seq=%lu t_ms=%llu "
+             "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collison: %d",
+             CLIENT_ID_FSM, (unsigned long)bootId, (unsigned long)sequence++,
+             (unsigned long long)(esp_timer_get_time() / 1000),
 
-      // Left sensor raw readings and detected color
-      readings.left.rawRed,
-      readings.left.rawGreen,
-      readings.left.rawBlue,
-      colorToString(leftColor),
+             // Left sensor raw readings and detected color
+             readings.left.rawRed, readings.left.rawGreen,
+             readings.left.rawBlue, colorToString(leftColor),
 
-      // Right sensor raw readings and detected color
-      readings.right.rawRed,
-      readings.right.rawGreen,
-      readings.right.rawBlue,
-      colorToString(rightColor),
+             // Right sensor raw readings and detected color
+             readings.right.rawRed, readings.right.rawGreen,
+             readings.right.rawBlue, colorToString(rightColor),
 
-      collision.reflected
-
+             collision.reflected
 
     );
 
     publishTelemetry(msg);
   }
 }
-
 
 void FSM::handleManual() {
   // a wall cancels whatever manual command was running
@@ -210,11 +214,20 @@ void FSM::runRoute() {
   switch (state) {
   case State::Idle:
   case State::Complete:
+#ifdef JOINT_DEMO
+    signal(CMD_FINISHED);
+#endif
     drive_stop();
     break;
   // ALL OF THESE ARE TAKING NEXT STATE AS A PARAM
   // go forward -> turn around -> find the primary lane
   case State::CrossOutbound:
+#if defined(JOINT_DEMO) && BOT_ID == 1
+    signal(CMD_JOINT_START);
+#elif defined(JOINT_DEMO) && BOT_ID == 2
+    waitForCommandAndAck(CMD_PRIMARY_FOUND);
+    signal(CMD_JOINT_START);
+#endif
     driveUntilWall(State::TurnBack);
     break;
   case State::TurnBack:
@@ -230,6 +243,9 @@ void FSM::runRoute() {
     turnThen(TURN_DEG, State::FollowPrimaryLane);
     break;
   case State::FollowPrimaryLane:
+#if defined(JOINT_DEMO)
+    signal(CMD_PRIMARY_FOUND);
+#endif
     followLaneUntilWall(PRIMARY, State::TurnTowardYellow);
     break;
   case State::TurnTowardYellow:
@@ -245,6 +261,11 @@ void FSM::runRoute() {
     turnThen(TURN_DEG, State::FollowYellowLane);
     break;
   case State::FollowYellowLane:
+#if defined(JOINT_DEMO) && BOT_ID == 1
+    waitForCommandAndAck(CMD_PRIMARY_FOUND);
+#elif defined(JOINT_DEMO) && BOT_ID == 2
+    waitForCommandAndAck(CMD_FINISHED);
+#endif
     followLaneUntilWall(DetectedColor::Yellow, State::TurnTowardHome);
     break;
   case State::TurnTowardHome:
@@ -271,7 +292,7 @@ void FSM::transitionTo(State next) {
   laneMatches = 0;
   resetLaneFollowing();
 
-  Serial.printf("State -> %s\n", stateName(next));
+  // Serial.printf("State -> %s\n", stateName(next));
   showState();
 }
 
@@ -351,4 +372,13 @@ void FSM::showState() {
   const Rgb c = solo ? ROUTE_COLORS[static_cast<int>(state) % NUM_ROUTE_COLORS]
                      : MANUAL_COLOR;
   rgbLedWrite(STATE_INDICATOR_LED, c.r, c.g, c.b);
+}
+
+void waitForCommandAndAck(int command) {
+  Command cmd;
+  while (cmd.value != command) {
+    getCommand(cmd);
+  }
+
+  signal(CMD_ACK);
 }

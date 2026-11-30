@@ -1,4 +1,5 @@
 #include "websocket.h"
+#include "bot_config.h"
 #include "websocket_secrets.h"
 #include <ArduinoJson.h>
 #include <WiFi.h>
@@ -8,7 +9,12 @@ const char *SERVER_IP = "10.5.9.24"; // Tufts WS IP
 // const char* SERVER_IP = "10.0.0.95"; // AJ laptop IP
 const uint16_t SERVER_PORT = 80;
 const char *SERVER_PATH = "/ws";
+
+#if BOT_ID == 1
 const char *CLIENT_ID = "MAGICSMOKE67";
+#elif BOT_ID == 2
+const char *CLIENT_ID = "MSMOKETEST01";
+#endif
 
 // NETWORK CONTFIG
 const char *WIFI_SSID = SECRET_SSID;
@@ -245,4 +251,11 @@ static void sendTelemetry() {
 
   if (have)
     webSocket.sendTXT(buf); // send outside the critical section
+}
+
+void signal(int signalCommand) {
+  char buf[64];
+  snprintf(buf, sizeof buf, "%s set: STATE=%ld,0", CLIENT_ID,
+           (long)signalCommand);
+  webSocket.sendTXT(buf);
 }
