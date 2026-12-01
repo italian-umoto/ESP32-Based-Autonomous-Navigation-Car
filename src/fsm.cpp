@@ -12,8 +12,6 @@
 
 #define JOINT_DEMO
 
-const char *CLIENT_ID_FSM = "MAGICSMOKE67";
-
 static constexpr float FORWARD_CPS = 1300;
 static constexpr int CONFIRM_READS = 2;
 // Forward duration before alignment. Starting estimate for about 3 inches;
@@ -41,15 +39,6 @@ static constexpr int CMD_FINISHED = 11;
 // for button and onboard LED
 static constexpr uint32_t BUTTON_DEBOUNCE_MS = 10;
 static constexpr uint8_t BRIGHT = 64;
-
-struct CommSignals {
-  const char *start;
-  const char *primaryFound;
-  const char *ack;
-  const char *returned;
-};
-
-CommSignals signals = {"start", "primaryFound", "ack", "returned"};
 
 struct Rgb {
   uint8_t r, g, b;
@@ -116,24 +105,36 @@ void FSM::tick() {
 }
 
 void FSM::handleCommand() {
-  // read the button
-  const bool buttonWasPressed = buttonPressed();
-
-  Command cmd;
+  Command cmd{};
   if (getCommand(cmd)) {
-    if (cmd.value == CMD_STOP) {
+    switch (cmd.value) {
+    case CMD_STOP:
       solo = false;
       manualCommand = manualValue = 0;
+      gotPrimaryFound = gotFinished = false;
       transitionTo(State::Idle);
-    } else if (cmd.value == CMD_START_ROUTE) {
+      break;
+    case CMD_START_ROUTE:
       startRoute();
-    } else if (!solo && cmd.value < CMD_START_ROUTE) {
-      // ignores all other websocket commands for now in solo...
-      manualCommand = cmd.value;
-      manualValue = cmd.altValue;
+      break;
+    case CMD_PRIMARY_FOUND:
+      gotPrimaryFound = true;
+      signal(CMD_ACK);
+      break;
+    case CMD_FINISHED:
+      gotFinished = true;
+      signal(CMD_ACK);
+      break;
+    case CMD_JOINT_START:
+    case CMD_ACK:
+      break;
+    default:
+      if (!solo && cmd.value < CMD_START_ROUTE) {
+        manualCommand = cmd.value;
+        manualValue = cmd.altValue;
+      }
+      break;
     }
-  } else if (buttonWasPressed) {
-    startRoute();
   }
 }
 
@@ -160,8 +161,8 @@ void FSM::readSensors() {
 
     snprintf(msg, sizeof(msg),
              "%s color: boot=%08lx seq=%lu t_ms=%llu "
-             "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collison: %d",
-             CLIENT_ID_FSM, (unsigned long)bootId, (unsigned long)sequence++,
+             "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collision: %d",
+             CLIENT_ID, (unsigned long)bootId, (unsigned long)sequence++,
              (unsigned long long)(esp_timer_get_time() / 1000),
 
              // Left sensor raw readings and detected color
@@ -213,20 +214,25 @@ void FSM::handleManual() {
 void FSM::runRoute() {
   switch (state) {
   case State::Idle:
+    drive_stop();
+    break;
   case State::Complete:
 #ifdef JOINT_DEMO
-    signal(CMD_FINISHED);
+    signalOnce(CMD_FINISHED);
 #endif
     drive_stop();
     break;
   // ALL OF THESE ARE TAKING NEXT STATE AS A PARAM
   // go forward -> turn around -> find the primary lane
   case State::CrossOutbound:
-#if defined(JOINT_DEMO) && BOT_ID == 1
-    signal(CMD_JOINT_START);
-#elif defined(JOINT_DEMO) && BOT_ID == 2
-    waitForCommandAndAck(CMD_PRIMARY_FOUND);
-    signal(CMD_JOINT_START);
+#if defined(JOINT_DEMO) && BOT_ID == 2
+    if (!gotPrimaryFound) {
+      drive_stop();
+      break;
+    }
+#endif
+#ifdef JOINT_DEMO
+    signalOnce(CMD_JOINT_START);
 #endif
     driveUntilWall(State::TurnBack);
     break;
@@ -244,12 +250,12 @@ void FSM::runRoute() {
     break;
   case State::FollowPrimaryLane:
 #if defined(JOINT_DEMO)
-    signal(CMD_PRIMARY_FOUND);
+    signalOnce(CMD_PRIMARY_FOUND);
 #endif
     followLaneUntilWall(PRIMARY, State::TurnTowardYellow);
     break;
   case State::TurnTowardYellow:
-    turnThen(TURN_DEG, State::FindYellowLane);
+    turnThen(TURN_YELLOW_DEG, State::FindYellowLane);
     break;
   case State::FindYellowLane:
     searchForLane(DetectedColor::Yellow, State::AdvanceYellowLane, true);
@@ -262,9 +268,15 @@ void FSM::runRoute() {
     break;
   case State::FollowYellowLane:
 #if defined(JOINT_DEMO) && BOT_ID == 1
-    waitForCommandAndAck(CMD_PRIMARY_FOUND);
+    if (!gotPrimaryFound) {
+      drive_stop();
+      break;
+    }
 #elif defined(JOINT_DEMO) && BOT_ID == 2
-    waitForCommandAndAck(CMD_FINISHED);
+    if (!gotFinished) {
+      drive_stop();
+      break;
+    }
 #endif
     followLaneUntilWall(DetectedColor::Yellow, State::TurnTowardHome);
     break;
@@ -286,10 +298,10 @@ void FSM::startRoute() {
 void FSM::transitionTo(State next) {
   drive_stop();
   state = next;
-  stateEntryMs = millis();
   entryLeft = left_encoder_count();
   entryRight = right_encoder_count();
   laneMatches = 0;
+  entrySignalSent = false;
   resetLaneFollowing();
 
   // Serial.printf("State -> %s\n", stateName(next));
@@ -374,11 +386,9 @@ void FSM::showState() {
   rgbLedWrite(STATE_INDICATOR_LED, c.r, c.g, c.b);
 }
 
-void waitForCommandAndAck(int command) {
-  Command cmd;
-  while (cmd.value != command) {
-    getCommand(cmd);
+void FSM::signalOnce(int cmd) {
+  if (!entrySignalSent) {
+    signal(cmd);
+    entrySignalSent = true;
   }
-
-  signal(CMD_ACK);
 }

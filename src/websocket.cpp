@@ -10,12 +10,6 @@ const char *SERVER_IP = "10.5.9.24"; // Tufts WS IP
 const uint16_t SERVER_PORT = 80;
 const char *SERVER_PATH = "/ws";
 
-#if BOT_ID == 1
-const char *CLIENT_ID = "MAGICSMOKE67";
-#elif BOT_ID == 2
-const char *CLIENT_ID = "MSMOKETEST01";
-#endif
-
 // NETWORK CONTFIG
 const char *WIFI_SSID = SECRET_SSID;
 const char *WIFI_PASSWORD = SECRET_PASS;
@@ -23,11 +17,12 @@ const char *WIFI_PASSWORD = SECRET_PASS;
 TaskHandle_t WebTask;
 WebSocketsClient webSocket;
 bool authenticated = false;
-unsigned long lastSendTime = 0;
+
+static QueueHandle_t signalQueue;
 
 // uh oh
-static void runScript();
 static void sendTelemetry();
+static void sendSignals();
 
 // These 3 *need* to be volatile for atomic writes?
 //
@@ -97,7 +92,7 @@ static void parseAndStore(const String &message) {
 static void websocketTask(void *pvParameters) {
   for (;;) {
     webSocket.loop();
-    runScript();
+    sendSignals();
     sendTelemetry();
     vTaskDelay(pdMS_TO_TICKS(10));
   }
@@ -168,6 +163,8 @@ void websocketInit() {
   webSocket.setReconnectInterval(5000);
   webSocket.enableHeartbeat(15000, 3000, 2);
 
+  signalQueue = xQueueCreate(8, sizeof(int));
+
   // Create an RTOS task to poll the websocket so we can FSM on other CPU
   // https://randomnerdtutorials.com/esp32-freertos-arduino-tasks
   xTaskCreatePinnedToCore(websocketTask, // Function
@@ -180,49 +177,9 @@ void websocketInit() {
   );
 }
 
-/* Tentative sending code
- * You can fill SCRIPT with whatever commands you want
- * in the form STATE, ARG, DELAY
- * where delay is time in ms until next send
- *
- * Setting script_enabled = true enables the script at compile time
- */
-struct ScriptStep {
-  int32_t state;
-  int32_t arg;
-  uint32_t hold_ms;
-};
-
-static const ScriptStep SCRIPT[] = {
-    {1, 300, 2000}, {4, 200, 3000}, {1, 300, 2000},
-    {3, 200, 3000}, {0, 0, 10000},
-};
-static constexpr size_t SCRIPT_LEN = sizeof(SCRIPT) / sizeof(SCRIPT[0]);
-
-static bool script_enabled = false;
-static size_t script_idx = 0;
-static unsigned long next_send_at = 0;
-
-static void runScript() {
-  if (!script_enabled || !authenticated)
-    return;
-  if ((long)(millis() - next_send_at) < 0)
-    return;
-
-  const ScriptStep &s = SCRIPT[script_idx];
-  char buf[64];
-  snprintf(buf, sizeof buf, "%s set: STATE=%ld,%ld", CLIENT_ID, (long)s.state,
-           (long)s.arg);
-  webSocket.sendTXT(buf);
-  Serial.printf("Sent: %s\n", buf);
-
-  next_send_at = millis() + s.hold_ms;
-  script_idx = (script_idx + 1) % SCRIPT_LEN;
-}
-
 // --- Telemetry (FSM on core 1 -> websocket on core 0) ---
 static portMUX_TYPE telemetryMux = portMUX_INITIALIZER_UNLOCKED;
-static char telemetry_buf[192];
+static char telemetry_buf[256];
 static bool telemetry_pending = false;
 
 // Called from the FSM core. Only copies; never touches the socket.
@@ -253,9 +210,16 @@ static void sendTelemetry() {
     webSocket.sendTXT(buf); // send outside the critical section
 }
 
-void signal(int signalCommand) {
-  char buf[64];
-  snprintf(buf, sizeof buf, "%s set: STATE=%ld,0", CLIENT_ID,
-           (long)signalCommand);
-  webSocket.sendTXT(buf);
+// Im using Queue instead of mux for fun here, Jiacheng/Joon can fix it
+// with their RTOS mastery
+
+void signal(int signalCommand) { xQueueSend(signalQueue, &signalCommand, 0); }
+
+static void sendSignals() {
+  int c;
+  while (xQueueReceive(signalQueue, &c, 0) == pdPASS) {
+    char buf[64];
+    snprintf(buf, sizeof buf, "%s set: STATE=%d,0", OTHER_CLIENT_ID, c);
+    webSocket.sendTXT(buf);
+  }
 }
