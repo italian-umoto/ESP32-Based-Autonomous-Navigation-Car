@@ -8,7 +8,9 @@
 FSM fsm;
 
 void setup() {
+
   delay(2500);
+
   Serial.begin(115200);
 
   batteryInit();
@@ -17,7 +19,20 @@ void setup() {
   setupCollisionDetection();
 
   websocketInit();
+
   delay(500);
 }
 
-void loop() { fsm.tick(); }
+void loop() {
+  fsm.tick();
+}
+
+// void setup() {
+//   Serial.begin(115200);
+//   colorInit();
+// }
+//
+// void loop() {
+//   fsm.readSensors();
+//   delay(500);
+// }

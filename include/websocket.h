@@ -36,7 +36,6 @@ void websocketInit(); // please call me in setup()
 bool getCommand(Command &outCmd);
 
 void publishTelemetry(const char *msg);
-void signal(int signalCommand);
 
 // ===================================================================
 

@@ -46,7 +46,6 @@ private:
   // helpers
   bool buttonPressed();
   void showState();
-  void waitForCommandAndAck(int command);
 
   // mode and state
   bool solo = false;
@@ -61,13 +60,8 @@ private:
   DetectedColor rightColor = DetectedColor::Dark;
 
   // recorded when the current state started
+  uint32_t stateEntryMs = 0;
   int entryLeft = 0;   // left encoder count
   int entryRight = 0;  // right encoder count
   int laneMatches = 0; // consecutive ticks the target lane color was seen
-
-  bool entrySignalSent = false;
-  bool gotPrimaryFound = false;
-  bool gotFinished = false;
-
-  void signalOnce(int cmd);
 };
