@@ -109,7 +109,7 @@ DetectedColor classifyColor(const ColorReading &reading) {
   // RED
   if (r >= 250 &&
       g <= 600 &&
-      b <= 570) {
+      b <= 520) {
     return DetectedColor::Red;
   }
 

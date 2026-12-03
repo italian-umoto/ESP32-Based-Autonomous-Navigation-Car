@@ -12,7 +12,7 @@ constexpr float BASE_CPS = 800;
 // How much to slow down while correcting
 constexpr float TURN_SLOWDOWN = 0.3f;
 
-constexpr float KP = 600;
+constexpr float KP = 300;
 constexpr float KD = 100;
 
 // Smooths the derivative.

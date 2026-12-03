@@ -1,6 +1,7 @@
 #include "fsm.h"
 #include "bot_config.h"
 #include "collision.h"
+#include "battery.h"
 #include "drive.h"
 #include "lane_following.h"
 #include "motors.h"
@@ -128,6 +129,8 @@ static constexpr uint32_t TELEMETRY_PERIOD_MS = 100;
 void FSM::readSensors() {
   const CollisionReading collision = readCollisionDetection();
   wall = collision.imminent_collision;
+
+  BatteryLevel batlevel = checkBatteryLevel();
 
   readings = readColors();
   leftColor = classifyColor(readings.left);

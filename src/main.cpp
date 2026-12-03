@@ -1,4 +1,5 @@
 #include "collision.h"
+#include "battery.h"
 #include "color_sensor.h"
 #include "fsm.h"
 #include "motors.h"
@@ -12,6 +13,7 @@ void setup() {
 
   Serial.begin(115200);
 
+  batteryInit();
   setup_motors();
   colorInit();
   setupCollisionDetection();

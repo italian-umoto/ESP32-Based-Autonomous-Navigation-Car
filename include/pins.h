@@ -19,7 +19,7 @@ static constexpr int BLUE_LED_PIN = 15;
 
 // collision detection
 static constexpr int IR_LED_PIN = 8;
-static constexpr int COLLISION_SENSOR_PIN = 12;
+static constexpr int COLLISION_SENSOR_PIN = 9;
 
 // state transitions
 static constexpr int STATE_INDICATOR_LED = 38;
