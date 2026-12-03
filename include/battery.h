@@ -18,3 +18,6 @@ typedef enum BatteryLevel {
 
 void batteryInit();
 BatteryLevel checkBatteryLevel();
+
+// Filtered battery voltage from the last checkBatteryLevel() call
+extern double filtered_voltage;

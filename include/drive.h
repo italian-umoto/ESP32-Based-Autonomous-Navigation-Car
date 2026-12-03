@@ -5,6 +5,10 @@ constexpr float DRIVE_MAX_WHEEL_CPS = 1300.0f;
 
 void drive_wheels(float left_cps, float right_cps);
 
+// Last wheel speeds asked for (cps, physical left/right, before direction
+// signs). Both 0 after drive_stop. For telemetry/debugging.
+void drive_last_command(float *left_cps, float *right_cps);
+
 /* drive_stop / forward / backward / pivot_cw / pivot_ccw
  *
  * Does what it says on the can

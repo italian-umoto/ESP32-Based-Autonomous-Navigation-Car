@@ -15,3 +15,6 @@ Makefile
 fp-info-cache
 *.lck
 #auto_saved_files#
+scripts/.venv/
+logs/
+__pycache__/

@@ -18,6 +18,14 @@ TaskHandle_t WebTask;
 WebSocketsClient webSocket;
 bool authenticated = false;
 
+// Watchdog: the server echoes every message (including our own telemetry,
+// sent every ~100 ms) back to us, so silence means the link has stalled.
+// The library's heartbeat only noticed after ~15-20 s; reconnect fast instead.
+static constexpr uint32_t RX_SILENCE_MS = 1000;
+static constexpr uint32_t RECONNECT_MS = 500;
+static volatile uint32_t lastRxMs = 0;
+static volatile uint32_t wsDrops = 0; // disconnects (any cause), for telemetry
+
 static QueueHandle_t signalQueue;
 
 // uh oh
@@ -92,6 +100,12 @@ static void parseAndStore(const String &message) {
 static void websocketTask(void *pvParameters) {
   for (;;) {
     webSocket.loop();
+    if (authenticated && millis() - lastRxMs > RX_SILENCE_MS) {
+      Serial.println("WebSocket silent, reconnecting");
+      authenticated = false;
+      wsDrops++;
+      webSocket.disconnect(); // loop() reconnects after RECONNECT_MS
+    }
     sendSignals();
     sendTelemetry();
     vTaskDelay(pdMS_TO_TICKS(10));
@@ -108,6 +122,7 @@ static void webSocketEvent(WStype_t type, uint8_t *payload, size_t length) {
     break;
 
   case WStype_TEXT: {
+    lastRxMs = millis();
     String message;
 
     for (size_t i = 0; i < length; i++) {
@@ -120,6 +135,7 @@ static void webSocketEvent(WStype_t type, uint8_t *payload, size_t length) {
     if (message.indexOf("\"authenticated\"") >= 0 &&
         message.indexOf("\"ok\"") >= 0) {
       authenticated = true;
+      lastRxMs = millis();
       Serial.println("Client authenticated");
     }
 
@@ -133,6 +149,8 @@ static void webSocketEvent(WStype_t type, uint8_t *payload, size_t length) {
   }
 
   case WStype_DISCONNECTED:
+    if (authenticated)
+      wsDrops++;
     authenticated = false;
     Serial.println("Disconnected");
     break;
@@ -157,11 +175,17 @@ void websocketInit() {
   Serial.println();
   Serial.println("Wi-Fi connected");
 
+  // Modem sleep (Arduino default) dozes the radio between AP beacons, which
+  // stalls a steady 10 Hz stream for seconds at a time. Keep it awake.
+  WiFi.setSleep(false);
+  WiFi.setAutoReconnect(true);
+
   webSocket.begin(SERVER_IP, SERVER_PORT, SERVER_PATH);
 
   webSocket.onEvent(webSocketEvent);
-  webSocket.setReconnectInterval(5000);
-  webSocket.enableHeartbeat(15000, 3000, 2);
+  webSocket.setReconnectInterval(RECONNECT_MS);
+  // no library heartbeat: the RX_SILENCE_MS watchdog in websocketTask
+  // replaces it (and the server doesn't reliably answer pings)
 
   signalQueue = xQueueCreate(8, sizeof(int));
 
@@ -177,9 +201,14 @@ void websocketInit() {
   );
 }
 
+void websocketStats(uint32_t *drops, int *rssi) {
+  *drops = wsDrops;
+  *rssi = WiFi.RSSI(); // dBm; 0 when not connected
+}
+
 // --- Telemetry (FSM on core 1 -> websocket on core 0) ---
 static portMUX_TYPE telemetryMux = portMUX_INITIALIZER_UNLOCKED;
-static char telemetry_buf[256];
+static char telemetry_buf[384];
 static bool telemetry_pending = false;
 
 // Called from the FSM core. Only copies; never touches the socket.

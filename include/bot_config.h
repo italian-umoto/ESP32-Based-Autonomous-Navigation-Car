@@ -1,8 +1,10 @@
 #pragma once
 #include "color_sensor.h"
 
-#define BOT_ID 1
+#define BOT_ID 2
 
+// TURN_DEG: positive = clockwise (right). Used for lining up with each lane
+// and for the turn toward home. Checked on bot 2 2026-12-03: +80 = right onto red.
 #if BOT_ID == 1
 constexpr DetectedColor PRIMARY = DetectedColor::Blue;
 constexpr int TURN_DEG = -80;

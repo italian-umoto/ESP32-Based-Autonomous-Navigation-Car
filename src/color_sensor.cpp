@@ -1,6 +1,7 @@
 #include "color_sensor.h"
 #include "pins.h"
 #include <Arduino.h>
+#include <math.h>
 
 constexpr int NUM_SAMPLES = 16; // ADC reads averaged per measurement
 constexpr int SETTLE_US = 500;  // wait after switching an LED
@@ -62,11 +63,23 @@ static SensorPair readReflection(int ledPin) {
           max(0, illuminated.right - ambient.right)};
 }
 
-static ColorReading rawReading(int red, int green, int blue) {
+// Each sensor's reading over the plain dark floor (raw R, G, B). The two
+// sensors differ a lot here (the left one's blue reads ~570 on bare floor,
+// the right one's ~160), so colors are judged on how far each channel rises
+// above that sensor's own floor. Measured from telemetry 2026-12-03.
+struct Baseline {
+  int r, g, b;
+};
+static constexpr Baseline LEFT_FLOOR = {155, 278, 569};
+static constexpr Baseline RIGHT_FLOOR = {100, 152, 160};
 
-  const float intensity = float(red + green + blue);
-
-  return {float(red), float(green), float(blue), red, green, blue, intensity};
+// red/green/blue = rise above the floor (>= 0); raw* = unmodified readings
+static ColorReading makeReading(int red, int green, int blue,
+                                const Baseline &floor) {
+  const float r = max(0, red - floor.r);
+  const float g = max(0, green - floor.g);
+  const float b = max(0, blue - floor.b);
+  return {r, g, b, red, green, blue, r + g + b};
 }
 
 ColorReadings readColors() {
@@ -77,31 +90,38 @@ ColorReadings readColors() {
 
   resetLED();
 
-  return {rawReading(red.left, green.left, blue.left),
-          rawReading(red.right, green.right, blue.right)};
+  return {makeReading(red.left, green.left, blue.left, LEFT_FLOOR),
+          makeReading(red.right, green.right, blue.right, RIGHT_FLOOR)};
 }
 
+// Typical rise above the floor, same on both sensors:
+//   red    ~ (270,  50,  20)
+//   yellow ~ (740, 740,  30)
+//   blue   ~ ( 65, 520, 440)
+// Sensor half on the yellow edge reads like (140..350, 60..180, ~0): lots of
+// red but green still ~40-50% of red, so red also needs green to stay small
+// relative to red. Real red tape is ~15-35%.
+static constexpr float YELLOW_MIN = 400;     // red and green rise
+static constexpr float BLUE_MIN_G = 300;     // green rise
+static constexpr float BLUE_MIN_B = 250;     // blue rise
+static constexpr float RED_MIN = 120;        // red rise
+static constexpr float RED_MAX_G_RATIO = 0.38f; // green rise / red rise
+static constexpr float RED_MAX_B = 150;      // blue rise
+
 DetectedColor classifyColor(const ColorReading &reading) {
-  const int r = reading.rawRed;
-  const int g = reading.rawGreen;
-  const int b = reading.rawBlue;
+  const float r = reading.red;
+  const float g = reading.green;
+  const float b = reading.blue;
 
-  // YELLOW
-  if (r >= 650 && g >= 700) {
+  if (r >= YELLOW_MIN && g >= YELLOW_MIN)
     return DetectedColor::Yellow;
-  }
 
-  // BLUE
-  if (g >= 550 && b >= 575) {
+  if (g >= BLUE_MIN_G && b >= BLUE_MIN_B)
     return DetectedColor::Blue;
-  }
 
-  // RED
-  if (r >= 250 && g <= 600 && b <= 570) {
+  if (r >= RED_MIN && g <= RED_MAX_G_RATIO * r && b <= RED_MAX_B)
     return DetectedColor::Red;
-  }
 
-  // DARK
   return DetectedColor::Dark;
 }
 
@@ -113,17 +133,18 @@ float targetStrength(const ColorReading &reading, DetectedColor target) {
 
   float strength = 0.0f;
 
+  // how much of the full-tape rise this sensor sees (0..1)
   switch (target) {
   case DetectedColor::Red:
-    strength = (reading.red - 108.0f) / 283.0f;
+    strength = reading.red / 270.0f;
     break;
 
   case DetectedColor::Blue:
-    strength = (reading.red - 108.0f) / 65.0f;
+    strength = reading.green / 520.0f;
     break;
 
   case DetectedColor::Yellow:
-    strength = (reading.red - 108.0f) / 737.0f;
+    strength = fminf(reading.red, reading.green) / 740.0f;
     break;
 
   default:

@@ -1,7 +1,7 @@
 #pragma once
 
 struct ColorReading {
-  float red;
+  float red;   // rise above this sensor's dark-floor reading (>= 0)
   float green;
   float blue;
   int rawRed; // ambient-subtracted ADC value under the red LED

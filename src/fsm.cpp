@@ -11,17 +11,30 @@
 #include <esp_random.h>
 #include <esp_timer.h>
 
-#define JOINT_DEMO
+// #define JOINT_DEMO
 
 static constexpr float FORWARD_CPS = 1300;
 static constexpr int CONFIRM_READS = 2;
 // Forward duration before alignment. Starting estimate for about 3 inches;
 // tune on the bot at FORWARD_CPS.
-static constexpr int ALIGN_ADVANCE_COUNTS = 600;
-static constexpr int TURNAROUND_DEG = -180;
+static constexpr int ALIGN_ADVANCE_COUNTS = 750; // was 600: turned too early
+// 180 nominal, +20% because the bot was under-turning
+static constexpr int TURNAROUND_DEG = -216;
 
 // The bot is not perpendicular to the wall, so it needs to turn a little more
-static constexpr int TURN_YELLOW_DEG = 140;
+// positive = right. Was 140; turned too far, -20%
+static constexpr int TURN_YELLOW_DEG = 112;
+// Lining up with the yellow lane after finding it: TURN_DEG -20% (was the
+// same 80 deg turn used for the primary lane, turned too far on yellow)
+static constexpr int ALIGN_YELLOW_DEG = TURN_DEG * 4 / 5;
+// Final turn toward home: TURN_DEG +25% (80 deg was too little)
+static constexpr int TURN_HOME_DEG = TURN_DEG * 5 / 4;
+
+// After a wall stop, reverse this far before turning in place: pivoting right
+// at the wall swung the front corners into it (collision reading kept rising
+// during the turn, 2026-12-03 logs). ~300 counts is roughly 5 cm.
+static constexpr int WALL_BACKUP_COUNTS = 300;
+static constexpr float BACKUP_CPS = 800;
 
 // websocket commands / manualCommand values
 static constexpr int CMD_STOP = 0;
@@ -108,6 +121,7 @@ void FSM::tick() {
 void FSM::handleCommand() {
   Command cmd{};
   if (getCommand(cmd)) {
+    Serial.printf("CMD %lu,%lu\n", (unsigned long)cmd.value, (unsigned long)cmd.altValue);
     switch (cmd.value) {
     case CMD_STOP:
       solo = false;
@@ -160,11 +174,19 @@ void FSM::readSensors() {
   if (now - lastTelemetryMs >= TELEMETRY_PERIOD_MS) {
     lastTelemetryMs = now;
 
-    char msg[256];
+    char msg[384];
+    float cmdL, cmdR;
+    drive_last_command(&cmdL, &cmdR);
+    uint32_t wsDrops;
+    int rssi;
+    websocketStats(&wsDrops, &rssi);
 
     snprintf(msg, sizeof(msg),
              "%s color: boot=%08lx seq=%lu t_ms=%llu "
-             "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collision: %d",
+             "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collision: %d "
+             "st=%s solo=%d wall=%d lm=%d tr=%lu encL=%d encR=%d "
+             "cmdL=%d cmdR=%d bat=%.2f cbg=%d cil=%d cbase=%d csat=%d "
+             "wsd=%lu rssi=%d",
              CLIENT_ID, (unsigned long)bootId, (unsigned long)sequence++,
              (unsigned long long)(esp_timer_get_time() / 1000),
 
@@ -176,9 +198,14 @@ void FSM::readSensors() {
              readings.right.rawRed, readings.right.rawGreen,
              readings.right.rawBlue, colorToString(rightColor),
 
-             collision.reflected
+             collision.reflected,
 
-    );
+             // FSM / drive state
+             stateName(state), solo, wall, laneMatches,
+             (unsigned long)transitions, left_encoder_count(),
+             right_encoder_count(), (int)cmdL, (int)cmdR, filtered_voltage,
+             collision.background, collision.illuminated, collision.baseline,
+             collision.saturated, (unsigned long)wsDrops, rssi);
 
     publishTelemetry(msg);
   }
@@ -240,7 +267,7 @@ void FSM::runRoute() {
     driveUntilWall(State::TurnBack);
     break;
   case State::TurnBack:
-    turnThen(TURNAROUND_DEG, State::FindPrimaryLane);
+    backUpThenTurn(TURNAROUND_DEG, State::FindPrimaryLane);
     break;
   case State::FindPrimaryLane:
     searchForLane(PRIMARY, State::AdvancePrimaryLane, false);
@@ -258,7 +285,7 @@ void FSM::runRoute() {
     followLaneUntilWall(PRIMARY, State::TurnTowardYellow);
     break;
   case State::TurnTowardYellow:
-    turnThen(TURN_YELLOW_DEG, State::FindYellowLane);
+    backUpThenTurn(TURN_YELLOW_DEG, State::FindYellowLane);
     break;
   case State::FindYellowLane:
     searchForLane(DetectedColor::Yellow, State::AdvanceYellowLane, true);
@@ -267,7 +294,7 @@ void FSM::runRoute() {
     advanceThen(State::AlignWithYellowLane);
     break;
   case State::AlignWithYellowLane:
-    turnThen(TURN_DEG, State::FollowYellowLane);
+    turnThen(ALIGN_YELLOW_DEG, State::FollowYellowLane);
     break;
   case State::FollowYellowLane:
 #if defined(JOINT_DEMO) && BOT_ID == 1
@@ -284,7 +311,7 @@ void FSM::runRoute() {
     followLaneUntilWall(DetectedColor::Yellow, State::TurnTowardHome);
     break;
   case State::TurnTowardHome:
-    turnThen(TURN_DEG, State::CrossHome);
+    backUpThenTurn(TURN_HOME_DEG, State::CrossHome);
     break;
   case State::CrossHome:
     driveUntilWall(State::Complete);
@@ -304,10 +331,13 @@ void FSM::transitionTo(State next) {
   entryLeft = left_encoder_count();
   entryRight = right_encoder_count();
   laneMatches = 0;
+  backedUp = false;
   entrySignalSent = false;
   resetLaneFollowing();
+  collisionResetBaseline(); // facing a new way: relearn the resting IR level
+  transitions++;
 
-  // Serial.printf("State -> %s\n", stateName(next));
+  Serial.printf("State -> %s (solo=%d)\n", stateName(next), solo);
   showState();
 }
 
@@ -320,6 +350,26 @@ void FSM::driveUntilWall(State next) {
     transitionTo(next);
   else
     drive_forward(FORWARD_CPS);
+}
+
+// Reverse WALL_BACKUP_COUNTS, then turn in place. The turn is measured from
+// where the back-up ended.
+void FSM::backUpThenTurn(int degrees, State next) {
+  if (!backedUp) {
+    const int traveled = (abs(left_encoder_count() - entryLeft) +
+                          abs(right_encoder_count() - entryRight)) /
+                         2;
+    if (traveled < WALL_BACKUP_COUNTS) {
+      drive_backward(BACKUP_CPS);
+      return;
+    }
+    drive_stop();
+    backedUp = true;
+    entryLeft = left_encoder_count();
+    entryRight = right_encoder_count();
+    return;
+  }
+  turnThen(degrees, next);
 }
 
 void FSM::turnThen(int degrees, State next) {

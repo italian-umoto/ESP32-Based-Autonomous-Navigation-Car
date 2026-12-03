@@ -36,6 +36,9 @@ void websocketInit(); // please call me in setup()
 bool getCommand(Command &outCmd);
 
 void publishTelemetry(const char *msg);
+
+// Link health for telemetry: websocket disconnects since boot, Wi-Fi RSSI (dBm)
+void websocketStats(uint32_t *drops, int *rssi);
 void signal(int signalCommand);
 
 // ===================================================================

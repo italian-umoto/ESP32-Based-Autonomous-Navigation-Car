@@ -39,6 +39,7 @@ private:
   // implementation of "state logic"
   void driveUntilWall(State next);
   void turnThen(int degrees, State next);
+  void backUpThenTurn(int degrees, State next);
   void searchForLane(DetectedColor color, State next, bool stopAtWall);
   void advanceThen(State next);
   void followLaneUntilWall(DetectedColor color, State next);
@@ -64,6 +65,9 @@ private:
   int entryLeft = 0;   // left encoder count
   int entryRight = 0;  // right encoder count
   int laneMatches = 0; // consecutive ticks the target lane color was seen
+  bool backedUp = false; // backUpThenTurn: finished reversing this state
+
+  uint32_t transitions = 0; // total state changes, for telemetry
 
   bool entrySignalSent = false;
   bool gotPrimaryFound = false;

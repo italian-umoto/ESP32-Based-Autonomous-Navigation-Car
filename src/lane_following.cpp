@@ -116,9 +116,10 @@ void performLaneFollowing(DetectedColor target,
         forward
       );
 
-  // Differential wheel control
+  // Differential wheel control. Positive error (lane on the left) speeds up
+  // the right wheel so the bot steers left, toward the lane.
   drive_wheels(
-    forward + correction,
-    forward - correction
+    forward - correction,
+    forward + correction
   );
 }
