@@ -1,18 +1,8 @@
 #include "color_sensor.h"
 #include "pins.h"
+#include "bot_config.h"
 #include <Arduino.h>
 
-constexpr int NUM_SAMPLES = 16; // ADC reads averaged per measurement
-constexpr int SETTLE_US = 500;  // wait after switching an LED
-
-constexpr int YELLOW_R_MIN = 2300; // red max 1860  | yellow min ~2800
-constexpr int YELLOW_G_MIN = 2300; // dark/red max ~1380 | yellow min ~3120
-constexpr int BLUE_G_MIN = 2000;   // non-blue max ~1380 | blue min ~2765
-constexpr int BLUE_B_MIN = 1650;   // non-blue max ~1330 | blue min ~2030
-constexpr int BLUE_R_MAX = 1500;   // blue max ~1070
-constexpr int RED_R_MIN = 1250;    // dark max ~810 | red min ~1650
-constexpr int RED_G_MAX = 1800;    // red max ~1380
-constexpr int RED_B_MAX = 1600;    // red max ~1305
 
 static void resetLED() {
   digitalWrite(RED_LED_PIN, LOW);
@@ -113,10 +103,7 @@ DetectedColor classifyColor(const ColorReading &reading) {
   return DetectedColor::Dark;
 }
 
-constexpr float DARK_R = 780.0f, RED_R_FULL = 1760.0f; // red: red channel
-constexpr float DARK_R2 = 780.0f,
-                YELLOW_R_FULL = 3000.0f;                 // yellow: red channel
-constexpr float DARK_G = 1200.0f, BLUE_G_FULL = 2780.0f; // blue: green channel
+
 
 float targetStrength(const ColorReading &reading, DetectedColor target) {
   if (target == DetectedColor::Dark || classifyColor(reading) != target) {

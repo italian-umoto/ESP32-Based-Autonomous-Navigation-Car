@@ -143,6 +143,8 @@ void FSM::readSensors() {
     case State::CrossHome:
       collision = readCollisionDetection(TH_CROSS_HOME);
       break;
+    case State::Idle:
+      collision = readCollisionDetection(0);
     default:
       break;
   }
