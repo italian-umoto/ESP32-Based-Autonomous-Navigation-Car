@@ -1,7 +1,7 @@
 #include "fsm.h"
+#include "battery.h"
 #include "bot_config.h"
 #include "collision.h"
-#include "battery.h"
 #include "drive.h"
 #include "lane_following.h"
 #include "motors.h"
@@ -17,11 +17,12 @@ static constexpr float FORWARD_CPS = 1300;
 static constexpr int CONFIRM_READS = 2;
 // Forward duration before alignment. Starting estimate for about 3 inches;
 // tune on the bot at FORWARD_CPS.
-static constexpr int ALIGN_ADVANCE_COUNTS = 600;
-static constexpr int TURNAROUND_DEG = -180;
+static constexpr int ALIGN_ADVANCE_COUNTS = 850;
+static constexpr int TURNAROUND_DEG = 180;
 
 // The bot is not perpendicular to the wall, so it needs to turn a little more
-static constexpr int TURN_YELLOW_DEG = 140;
+static constexpr int TURN_YELLOW_DEG = -140;
+static constexpr int TURN_AFTER_PRIMARY_DEG = 70;
 
 // websocket commands / manualCommand values
 static constexpr int CMD_STOP = 0;
@@ -125,7 +126,6 @@ void FSM::handleCommand() {
 
 static constexpr uint32_t TELEMETRY_PERIOD_MS = 100;
 
-
 void FSM::readSensors() {
   const CollisionReading collision = readCollisionDetection();
   wall = collision.imminent_collision;
@@ -147,37 +147,27 @@ void FSM::readSensors() {
 
     char msg[256];
 
-    snprintf(
-      msg,
-      sizeof(msg),
-      "%s color: boot=%08lx seq=%lu t_ms=%llu "
-      "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collison: %d",
-      CLIENT_ID_FSM,
-      (unsigned long)bootId,
-      (unsigned long)sequence++,
-      (unsigned long long)(esp_timer_get_time() / 1000),
+    snprintf(msg, sizeof(msg),
+             "%s color: boot=%08lx seq=%lu t_ms=%llu "
+             "L=%d,%d,%d (%s) R=%d,%d,%d (%s), Collison: %d",
+             CLIENT_ID_FSM, (unsigned long)bootId, (unsigned long)sequence++,
+             (unsigned long long)(esp_timer_get_time() / 1000),
 
-      // Left sensor raw readings and detected color
-      readings.left.rawRed,
-      readings.left.rawGreen,
-      readings.left.rawBlue,
-      colorToString(leftColor),
+             // Left sensor raw readings and detected color
+             readings.left.rawRed, readings.left.rawGreen,
+             readings.left.rawBlue, colorToString(leftColor),
 
-      // Right sensor raw readings and detected color
-      readings.right.rawRed,
-      readings.right.rawGreen,
-      readings.right.rawBlue,
-      colorToString(rightColor),
+             // Right sensor raw readings and detected color
+             readings.right.rawRed, readings.right.rawGreen,
+             readings.right.rawBlue, colorToString(rightColor),
 
-      collision.reflected
-
+             collision.reflected
 
     );
 
     publishTelemetry(msg);
   }
 }
-
 
 void FSM::handleManual() {
   // a wall cancels whatever manual command was running
@@ -236,7 +226,7 @@ void FSM::runRoute() {
     followLaneUntilWall(PRIMARY, State::TurnTowardYellow);
     break;
   case State::TurnTowardYellow:
-    turnThen(TURN_DEG, State::FindYellowLane);
+    turnThen(TURN_AFTER_PRIMARY_DEG, State::FindYellowLane);
     break;
   case State::FindYellowLane:
     searchForLane(DetectedColor::Yellow, State::AdvanceYellowLane, true);
@@ -245,7 +235,7 @@ void FSM::runRoute() {
     advanceThen(State::AlignWithYellowLane);
     break;
   case State::AlignWithYellowLane:
-    turnThen(TURN_DEG, State::FollowYellowLane);
+    turnThen(TURN_YELLOW_DEG, State::FollowYellowLane);
     break;
   case State::FollowYellowLane:
     followLaneUntilWall(DetectedColor::Yellow, State::TurnTowardHome);

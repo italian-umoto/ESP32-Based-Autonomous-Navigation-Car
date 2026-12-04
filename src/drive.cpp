@@ -8,7 +8,7 @@ static constexpr float RIGHT_WHEEL_DIR = 1;
 static constexpr float ARC_TURN_CPS = 200;
 
 // drive_turn: encoder counts per wheel for a 90 degree turn (measured)
-static constexpr int COUNTS_PER_90 = 1070;
+static constexpr int COUNTS_PER_90 = 1300;
 // drive_turn: wheel speed while turning in place
 static constexpr float TURN_IN_PLACE_CPS = 1000;
 

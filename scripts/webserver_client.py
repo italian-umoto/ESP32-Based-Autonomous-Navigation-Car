@@ -1,125 +1,109 @@
-    while True:
-        msg = await asyncio.wait_for(ws.recv(), IDLE_TIMEOUT)
+#!/usr/bin/env python3
+import asyncio
+import sys
+
+import websockets
+
+AUTH_ID = "MSMOKETEST01"
+# AUTH_ID    = "MAGICSMOKE67"
+CMD_PREFIX = "MAGICSMOKE67"
+DEFAULT_URL = "ws://10.5.9.24:80/ws"
+# DEFAULT_URL = "ws://10.0.0.95:80/ws"
+NUM_STATES = 7
+
+
+def build_command(line: str):
+    parts = [p.strip() for p in line.split(",")]
+    if len(parts) not in (1, 2):
+        return None
+    try:
+        state = int(parts[0])
+    except ValueError:
+        return None
+    if not 0 <= state < NUM_STATES:
+        print(f"  state must be 0-{NUM_STATES - 1}")
+        return None
+
+    if len(parts) == 1 or parts[1].upper() == "X":
+        arg = "X"
+    else:
+        try:
+            arg = str(int(parts[1]))
+        except ValueError:
+            return None
+    return f"{CMD_PREFIX} set: STATE={state},{arg}"
+
+
+async def receiver(ws):
+    async for msg in ws:
         print(f"\r<- {msg}\n> ", end="", flush=True)
 
 
-async def sender(ws, commands):
+async def sender(ws):
+    loop = asyncio.get_running_loop()
     while True:
-        cmd = await commands.get()
-        await send(ws, cmd)
-        print(f"-> {cmd}", flush=True)
-
-
-class Client:
-    def __init__(self):
-        self.quit = asyncio.Event()
-        self.reset = asyncio.Event()
-        self.commands = None
-
-    def handle_input(self, line):
-        # Runs in the asyncio event loop, not the keyboard thread.
-        if self.quit.is_set():
-            return
-        if not line or line.strip().lower() in ("q", "quit"):
-            self.quit.set()
+        print("> ", end="", flush=True)
+        line = await loop.run_in_executor(None, sys.stdin.readline)
+        if not line:
             return
         line = line.strip()
-        if line.lower() in ("r", "reset", "reconnect"):
-            if self.commands is not None:
-                self.reset.set()
-                print("Manual reconnect requested.")
-            else:
-                print("Already connecting/reconnecting.")
-        elif line:
-            cmd = build_command(line)
-            if cmd is None:
-                print(f"Format: STATE[,VALUE], state 0-{NUM_STATES - 1}")
-            elif self.commands is None or self.reset.is_set():
-                print("Disconnected/reconnecting; command not sent.")
-            elif self.commands.full():
-                print("Command queue full; command not sent.")
-            else:
-                self.commands.put_nowait(cmd)
-        print("> ", end="", flush=True)
-
-    def keyboard(self, loop):
-        # Exactly one stdin reader for the entire lifetime of the process.
-        while True:
-            try:
-                line = sys.stdin.readline()
-            except (OSError, ValueError):
-                line = ""
-            try:
-                loop.call_soon_threadsafe(self.handle_input, line)
-            except RuntimeError:  # Event loop has already shut down.
-                return
-            if not line or line.strip().lower() in ("q", "quit"):
-                return
-
-    async def session(self, ws):
-        await authenticate(ws)
-        self.reset.clear()
-        commands = asyncio.Queue(maxsize=32)
-        self.commands = commands
-        print(f"Authenticated as {AUTH_ID}. r = reconnect, q = quit")
-        print("> ", end="", flush=True)
-        tasks = [asyncio.create_task(receiver(ws)),
-                 asyncio.create_task(sender(ws, commands)),
-                 asyncio.create_task(self.reset.wait())]
-        try:
-            done, _ = await asyncio.wait(
-                tasks, return_when=asyncio.FIRST_COMPLETED)
-            for task in done:
-                task.result()  # Propagate connection errors and timeouts.
-            raise Reconnect("manual reset or session ended")
-        finally:
-            # Never replay pending commands on the next connection.
-            self.commands = None
-            for task in tasks:
-                task.cancel()
-            await asyncio.gather(*tasks, return_exceptions=True)
-
-    async def connection_loop(self, url):
-        while True:
-            try:
-                print(f"Connecting to {url} ...", flush=True)
-                async with websockets.connect(
-                    url,
-                    open_timeout=CONNECT_TIMEOUT,
-                    ping_interval=PING_INTERVAL,
-                    ping_timeout=PING_TIMEOUT,
-                    close_timeout=CLOSE_TIMEOUT,
-                ) as ws:
-                    await self.session(ws)
-            except (OSError, asyncio.TimeoutError, WebSocketException,
-                    Reconnect) as exc:
-                reason = str(exc) or type(exc).__name__
-                print(f"\nConnection reset ({reason}); retry in {RETRY_DELAY}s",
-                      flush=True)
-                await asyncio.sleep(RETRY_DELAY)
+        if not line:
+            continue
+        if line.lower() in ("q", "quit"):
+            return
+        cmd = build_command(line)
+        if cmd is None:
+            print("  format: STATE[,VALUE]   e.g. 1,300")
+            continue
+        await ws.send(cmd)
+        print(f"-> {cmd}")
 
 
-async def main(url):
-    client = Client()
+class AuthError(Exception):
+    pass
+
+
+async def authenticate(ws, timeout: float = 5.0):
+    await ws.send(AUTH_ID)
     loop = asyncio.get_running_loop()
-    threading.Thread(target=client.keyboard, args=(loop,), daemon=True).start()
-    tasks = [asyncio.create_task(client.connection_loop(url)),
-             asyncio.create_task(client.quit.wait())]
-    try:
-        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-        for task in done:
-            task.result()
-    finally:
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
-        print("\nStopped.")
+    deadline = loop.time() + timeout
+    while True:
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            raise AuthError("no auth reply from server")
+        msg = await asyncio.wait_for(ws.recv(), remaining)
+        print(f"<- {msg}")
+        if '"error"' in msg:
+            raise AuthError(msg)
+        if '"authenticated"' in msg and '"ok"' in msg:
+            return
+
+
+async def main(url: str):
+    while True:
+        try:
+            print(f"Connecting to {url} ...")
+            async with websockets.connect(url, ping_interval=20) as ws:
+                await authenticate(ws)
+                print(f"Authenticated as {AUTH_ID}. Type command:")
+                recv_task = asyncio.create_task(receiver(ws))
+                await sender(ws)
+                recv_task.cancel()
+                return
+        except AuthError as e:
+            print(f"Authentication failed: {e}")
+            return
+        except (OSError, asyncio.TimeoutError, websockets.ConnectionClosed) as e:
+            print(f"Connection lost ({e}); retrying in 2 s")
+            await asyncio.sleep(2)
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 2:
-        sys.exit(f"Usage: {sys.argv[0]} [ws://host:port/ws]")
+        print(__doc__)
+        sys.exit(1)
+    url = sys.argv[1] if len(sys.argv) == 2 else DEFAULT_URL
     try:
-        asyncio.run(main(sys.argv[1] if len(sys.argv) == 2 else DEFAULT_URL))
+        asyncio.run(main(url))
     except KeyboardInterrupt:
-d        pass
+        pass

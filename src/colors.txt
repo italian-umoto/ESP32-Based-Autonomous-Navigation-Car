@@ -1,0 +1,85 @@
+dark:
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=474 t_ms=60911 L=753,1158,1121 (Yellow) R=723,1169,1246 (Yellow), Collison: 1935"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=475 t_ms=61035 L=751,1156,1120 (Yellow) R=721,1168,1245 (Yellow), Collison: 1936"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=476 t_ms=61141 L=752,1156,1119 (Yellow) R=720,1169,1245 (Yellow), Collison: 1934"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=477 t_ms=61265 L=753,1157,1119 (Yellow) R=721,1168,1246 (Yellow), Collison: 1933"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=478 t_ms=61389 L=751,1156,1119 (Yellow) R=721,1168,1246 (Yellow), Collison: 1934"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=479 t_ms=61512 L=753,1158,1120 (Yellow) R=722,1167,1247 (Yellow), Collison: 1934"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=480 t_ms=61636 L=753,1156,1118 (Yellow) R=725,1168,1246 (Yellow), Collison: 1947"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=481 t_ms=61759 L=751,1156,1118 (Yellow) R=722,1169,1245 (Yellow), Collison: 1935"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=482 t_ms=61859 L=752,1160,1122 (Yellow) R=721,1180,1247 (Yellow), Collison: 1939"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=483 t_ms=61962 L=751,1159,1120 (Yellow) R=721,1169,1246 (Yellow), Collison: 1934"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=484 t_ms=62085 L=756,1160,1119 (Yellow) R=730,1172,1247 (Yellow), Collison: 1934"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=485 t_ms=62209 L=752,1156,1119 (Yellow) R=723,1169,1246 (Yellow), Collison: 1940"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=486 t_ms=62333 L=752,1155,1116 (Yellow) R=722,1167,1247 (Yellow), Collison: 1941"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=487 t_ms=62456 L=752,1155,1119 (Yellow) R=723,1168,1247 (Yellow), Collison: 1939"}
+
+dark again:
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=733 t_ms=90650 L=810,1209,1135 (Yellow) R=795,1255,1275 (Yellow), Collison: 710"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=734 t_ms=90757 L=792,1213,1134 (Yellow) R=799,1258,1276 (Yellow), Collison: 709"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=735 t_ms=90860 L=789,1208,1136 (Yellow) R=790,1256,1276 (Yellow), Collison: 706"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=736 t_ms=90968 L=790,1208,1135 (Yellow) R=789,1256,1274 (Yellow), Collison: 712"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=737 t_ms=91091 L=790,1211,1134 (Yellow) R=789,1258,1276 (Yellow), Collison: 708"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=738 t_ms=91192 L=790,1212,1135 (Yellow) R=792,1256,1278 (Yellow), Collison: 705"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=739 t_ms=91316 L=789,1210,1135 (Yellow) R=790,1256,1277 (Yellow), Collison: 710"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=740 t_ms=91439 L=791,1209,1135 (Yellow) R=789,1256,1275 (Yellow), Collison: 708"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=741 t_ms=91540 L=789,1209,1136 (Yellow) R=790,1257,1275 (Yellow), Collison: 707"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=742 t_ms=91647 L=790,1208,1134 (Yellow) R=789,1257,1274 (Yellow), Collison: 705"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=743 t_ms=91771 L=789,1209,1135 (Yellow) R=789,1255,1275 (Yellow), Collison: 708"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=744 t_ms=91895 L=789,1208,1133 (Yellow) R=789,1257,1276 (Yellow), Collison: 714"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=745 t_ms=92018 L=789,1210,1132 (Yellow) R=792,1258,1276 (Yellow), Collison: 707"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=746 t_ms=92142 L=791,1209,1134 (Yellow) R=788,1258,1276 (Yellow), Collison: 712"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=747 t_ms=92265 L=791,1210,1134 (Yellow) R=791,1257,1277 (Yellow), Collison: 704"}
+
+red:
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=904 t_ms=110257 L=1858,1373,1182 (Yellow) R=1663,1323,1303 (Yellow), Collison: 936"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=905 t_ms=110381 L=1859,1374,1181 (Yellow) R=1660,1321,1302 (Yellow), Collison: 930"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=906 t_ms=110483 L=1860,1373,1181 (Yellow) R=1662,1324,1303 (Yellow), Collison: 929"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=907 t_ms=110606 L=1858,1374,1184 (Yellow) R=1654,1324,1302 (Yellow), Collison: 932"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=908 t_ms=110717 L=1860,1372,1184 (Yellow) R=1655,1323,1304 (Yellow), Collison: 925"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=909 t_ms=110840 L=1858,1370,1184 (Yellow) R=1664,1337,1303 (Yellow), Collison: 926"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=910 t_ms=110946 L=1855,1372,1182 (Yellow) R=1669,1337,1301 (Yellow), Collison: 931"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=911 t_ms=111069 L=1856,1372,1181 (Yellow) R=1672,1338,1302 (Yellow), Collison: 934"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=912 t_ms=111171 L=1859,1371,1183 (Yellow) R=1671,1337,1304 (Yellow), Collison: 928"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=913 t_ms=111294 L=1857,1372,1182 (Yellow) R=1668,1337,1301 (Yellow), Collison: 928"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=914 t_ms=111398 L=1855,1372,1181 (Yellow) R=1666,1337,1302 (Yellow), Collison: 931"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=915 t_ms=111521 L=1853,1376,1180 (Yellow) R=1665,1336,1300 (Yellow), Collison: 927"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=916 t_ms=111628 L=1858,1372,1183 (Yellow) R=1660,1321,1300 (Yellow), Collison: 930"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=917 t_ms=111752 L=1856,1372,1182 (Yellow) R=1662,1325,1301 (Yellow), Collison: 930"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=918 t_ms=111875 L=1859,1372,1181 (Yellow) R=1653,1328,1301 (Yellow), Collison: 929"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=919 t_ms=111999 L=1859,1371,1183 (Yellow) R=1657,1326,1304 (Yellow), Collison: 931"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=920 t_ms=112122 L=1859,1371,1183 (Yellow) R=1655,1325,1304 (Yellow), Collison: 931"}
+
+yellow:
+- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1080 t_ms=131415 L=3162,3126,1185 (Yellow) R=2878,3253,1318 (Yellow), Collison: 731"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1081 t_ms=131517 L=3167,3127,1185 (Yellow) R=2861,3233,1318 (Yellow), Collison: 740"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1082 t_ms=131640 L=3166,3126,1186 (Yellow) R=2846,3243,1317 (Yellow), Collison: 730"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1083 t_ms=131743 L=3166,3128,1198 (Yellow) R=2854,3241,1327 (Yellow), Collison: 726"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1084 t_ms=131853 L=3165,3129,1187 (Yellow) R=2848,3260,1319 (Yellow), Collison: 730"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1085 t_ms=131961 L=3169,3124,1189 (Yellow) R=2828,3238,1317 (Yellow), Collison: 728"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1086 t_ms=132085 L=3165,3126,1187 (Yellow) R=2850,3248,1318 (Yellow), Collison: 730"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1087 t_ms=132208 L=3166,3124,1186 (Yellow) R=2847,3252,1317 (Yellow), Collison: 729"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1088 t_ms=132308 L=3169,3125,1187 (Yellow) R=2857,3242,1317 (Yellow), Collison: 740"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1089 t_ms=132431 L=3167,3126,1186 (Yellow) R=2844,3244,1318 (Yellow), Collison: 727"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1090 t_ms=132534 L=3166,3125,1186 (Yellow) R=2838,3241,1318 (Yellow), Collison: 721"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1091 t_ms=132658 L=3168,3126,1185 (Yellow) R=2828,3236,1319 (Yellow), Collison: 730"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1092 t_ms=132760 L=3169,3127,1184 (Yellow) R=2823,3237,1319 (Yellow), Collison: 728"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1093 t_ms=132884 L=3168,3127,1185 (Yellow) R=2814,3228,1316 (Yellow), Collison: 728"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1094 t_ms=133007 L=3171,3127,1185 (Yellow) R=2801,3226,1318 (Yellow), Collison: 728"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1095 t_ms=133131 L=3167,3158,1183 (Yellow) R=2816,3238,1317 (Yellow), Collison: 729"}
+
+blue:
+62,2792,2038 (Yellow) R=936,2773,2330 (Yellow), Collison: 963"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1367 t_ms=164140 L=1065,2791,2038 (Yellow) R=937,2767,2329 (Yellow), Collison: 965"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1368 t_ms=164263 L=1063,2791,2032 (Yellow) R=937,2773,2329 (Yellow), Collison: 961"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1369 t_ms=164368 L=1066,2790,2037 (Yellow) R=938,2770,2329 (Yellow), Collison: 961"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1370 t_ms=164492 L=1064,2789,2035 (Yellow) R=937,2772,2329 (Yellow), Collison: 963"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1371 t_ms=164615 L=1067,2791,2038 (Yellow) R=936,2765,2328 (Yellow), Collison: 960"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1372 t_ms=164739 L=1066,2789,2036 (Yellow) R=939,2776,2329 (Yellow), Collison: 966"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1373 t_ms=164840 L=1067,2793,2034 (Yellow) R=934,2766,2328 (Yellow), Collison: 957"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1374 t_ms=164964 L=1064,2791,2037 (Yellow) R=933,2772,2329 (Yellow), Collison: 957"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1375 t_ms=165088 L=1067,2790,2036 (Yellow) R=936,2777,2329 (Yellow), Collison: 959"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1376 t_ms=165211 L=1067,2790,2037 (Yellow) R=935,2772,2328 (Yellow), Collison: 960"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1377 t_ms=165313 L=1065,2790,2034 (Yellow) R=936,2774,2330 (Yellow), Collison: 955"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1378 t_ms=165436 L=1065,2789,2035 (Yellow) R=935,2772,2330 (Yellow), Collison: 955"}
+<- {"from":"server","echo":"MAGICSMOKE67 color: boot=722e4b80 seq=1379 t_ms=165546 L=1066,2789,2035 (Yellow) R=931,2768,2331 (Yellow), Collison: 957"}
