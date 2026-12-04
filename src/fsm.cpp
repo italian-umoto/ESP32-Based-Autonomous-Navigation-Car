@@ -13,16 +13,25 @@
 
 const char *CLIENT_ID_FSM = "MAGICSMOKE67";
 
-static constexpr float FORWARD_CPS = 1300;
+static constexpr float FORWARD_CPS = 1700;
+static constexpr float BACKUP_CPS = 800;
 static constexpr int CONFIRM_READS = 2;
 // Forward duration before alignment. Starting estimate for about 3 inches;
 // tune on the bot at FORWARD_CPS.
 static constexpr int ALIGN_ADVANCE_COUNTS = 850;
+static constexpr int ALIGN_BACKUP_COUNTS = 500;
 static constexpr int TURNAROUND_DEG = 180;
 
 // The bot is not perpendicular to the wall, so it needs to turn a little more
-static constexpr int TURN_YELLOW_DEG = -140;
-static constexpr int TURN_AFTER_PRIMARY_DEG = 70;
+static constexpr int TURN_BEFORE_PARIMARY_DEG = -90;
+static constexpr int TURN_AFTER_PRIMARY_DEG = -65;
+static constexpr int TURN_YELLOW_DEG = -80;
+static constexpr int TURN_HOME_DEG = -90;
+
+static constexpr int TH_CROSSOUTBOUND = 1400;
+static constexpr int TH_FOLLOW_PRIMARY_LANE = 1067;
+static constexpr int TH_FOLLOW_YELLOW_LANE = 1400;
+static constexpr int TH_CROSS_HOME = 1400;
 
 // websocket commands / manualCommand values
 static constexpr int CMD_STOP = 0;
@@ -68,6 +77,8 @@ static const char *stateName(FSM::State state) {
     return "AlignWithPrimaryLane";
   case FSM::State::FollowPrimaryLane:
     return "FollowPrimaryLane";
+  case FSM::State::BackupFromWall:
+    return "BackupFromWall";
   case FSM::State::TurnTowardYellow:
     return "TurnTowardYellow";
   case FSM::State::FindYellowLane:
@@ -126,8 +137,28 @@ void FSM::handleCommand() {
 
 static constexpr uint32_t TELEMETRY_PERIOD_MS = 100;
 
+// JUMP
 void FSM::readSensors() {
-  const CollisionReading collision = readCollisionDetection();
+
+  CollisionReading collision{};
+
+  switch (state) {
+    case State::CrossOutbound: 
+      collision = readCollisionDetection(TH_CROSSOUTBOUND);
+      break;
+    case State::FollowPrimaryLane: 
+      collision = readCollisionDetection(TH_FOLLOW_PRIMARY_LANE);
+      break;
+    case State::FollowYellowLane: 
+      collision = readCollisionDetection(TH_FOLLOW_YELLOW_LANE);
+      break;
+    case State::CrossHome:
+      collision = readCollisionDetection(TH_CROSS_HOME);
+      break;
+    default:
+      break;
+  }
+
   wall = collision.imminent_collision;
 
   BatteryLevel batlevel = checkBatteryLevel();
@@ -207,7 +238,7 @@ void FSM::runRoute() {
     break;
   // ALL OF THESE ARE TAKING NEXT STATE AS A PARAM
   // go forward -> turn around -> find the primary lane
-  case State::CrossOutbound:
+  case State::CrossOutbound: // 1
     driveUntilWall(State::TurnBack);
     break;
   case State::TurnBack:
@@ -220,10 +251,13 @@ void FSM::runRoute() {
     advanceThen(State::AlignWithPrimaryLane);
     break;
   case State::AlignWithPrimaryLane:
-    turnThen(TURN_DEG, State::FollowPrimaryLane);
+    turnThen(TURN_BEFORE_PARIMARY_DEG, State::FollowPrimaryLane);
     break;
-  case State::FollowPrimaryLane:
+  case State::FollowPrimaryLane: // 2
     followLaneUntilWall(PRIMARY, State::TurnTowardYellow);
+    break;
+  case State::BackupFromWall:
+    backupThen(State::TurnTowardYellow);
     break;
   case State::TurnTowardYellow:
     turnThen(TURN_AFTER_PRIMARY_DEG, State::FindYellowLane);
@@ -237,13 +271,13 @@ void FSM::runRoute() {
   case State::AlignWithYellowLane:
     turnThen(TURN_YELLOW_DEG, State::FollowYellowLane);
     break;
-  case State::FollowYellowLane:
+  case State::FollowYellowLane: // 3
     followLaneUntilWall(DetectedColor::Yellow, State::TurnTowardHome);
     break;
   case State::TurnTowardHome:
-    turnThen(TURN_DEG, State::CrossHome);
+    turnThen(TURN_HOME_DEG, State::CrossHome);
     break;
-  case State::CrossHome:
+  case State::CrossHome: // 4
     driveUntilWall(State::Complete);
     break;
   }
@@ -305,6 +339,16 @@ void FSM::advanceThen(State next) {
                        2;
   if (traveled < ALIGN_ADVANCE_COUNTS)
     drive_forward(FORWARD_CPS);
+  else
+    transitionTo(next);
+}
+
+void FSM::backupThen(State next) {
+  const int traveled = (abs(left_encoder_count() - entryLeft) +
+                        abs(right_encoder_count() - entryRight)) /
+                       2;
+  if (traveled < ALIGN_BACKUP_COUNTS)
+    drive_backward(BACKUP_CPS);
   else
     transitionTo(next);
 }

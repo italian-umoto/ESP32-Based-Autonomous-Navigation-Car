@@ -8,4 +8,4 @@ struct CollisionReading {
 };
 
 void setupCollisionDetection();
-CollisionReading readCollisionDetection();
+CollisionReading readCollisionDetection(int threshold);

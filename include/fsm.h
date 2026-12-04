@@ -12,6 +12,7 @@ public:
     AdvancePrimaryLane,
     AlignWithPrimaryLane,
     FollowPrimaryLane,
+    BackupFromWall,
     TurnTowardYellow,
     FindYellowLane,
     AdvanceYellowLane,
@@ -41,6 +42,7 @@ private:
   void turnThen(int degrees, State next);
   void searchForLane(DetectedColor color, State next, bool stopAtWall);
   void advanceThen(State next);
+  void backupThen(State next);
   void followLaneUntilWall(DetectedColor color, State next);
 
   // helpers

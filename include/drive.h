@@ -1,7 +1,7 @@
 #pragma once
 
 constexpr float DRIVE_TRACK_WIDTH_MM = 220.0f;
-constexpr float DRIVE_MAX_WHEEL_CPS = 1300.0f;
+constexpr float DRIVE_MAX_WHEEL_CPS = 1700.0f;
 
 void drive_wheels(float left_cps, float right_cps);
 

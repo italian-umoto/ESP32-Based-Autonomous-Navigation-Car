@@ -2,7 +2,6 @@
 #include "pins.h"
 #include <Arduino.h>
 
-static const int COLLISION_THRESHOLD = 1400;
 static const int NUM_SAMPLES = 10;
 
 static int readAverageCollison() {
@@ -23,7 +22,7 @@ void setupCollisionDetection() {
   analogSetPinAttenuation(COLLISION_SENSOR_PIN, ADC_11db);
 }
 
-CollisionReading readCollisionDetection() {
+CollisionReading readCollisionDetection(int threshold) {
   digitalWrite(IR_LED_PIN, LOW);
   delayMicroseconds(300);
   int background = readAverageCollison();
@@ -35,5 +34,5 @@ CollisionReading readCollisionDetection() {
   digitalWrite(IR_LED_PIN, LOW);
 
   int reflected = illuminated - background;
-  return {background, illuminated, reflected, reflected > COLLISION_THRESHOLD};
+  return {background, illuminated, reflected, reflected > threshold};
 }
