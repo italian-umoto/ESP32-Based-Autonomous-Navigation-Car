@@ -1,7 +1,7 @@
 #pragma once
 #include "color_sensor.h"
 
-#define BOT_ID 2
+#define BOT_ID 1
 
 // ======================= BOT 1 CONFIG =======================
 
@@ -56,7 +56,7 @@ static constexpr int TURN_AFTER_PRIMARY_DEG = 85;
 static constexpr int TURN_YELLOW_DEG = 90;
 static constexpr int TURN_HOME_DEG = 90;
 
-static constexpr int TH_CROSSOUTBOUND = 750;
+static constexpr int TH_CROSSOUTBOUND = 1350;
 static constexpr int TH_FOLLOW_PRIMARY_LANE = 1500;
 static constexpr int TH_FOLLOW_YELLOW_LANE = 1500;
 static constexpr int TH_CROSS_HOME = 1500;
