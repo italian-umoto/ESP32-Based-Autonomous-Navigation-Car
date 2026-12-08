@@ -56,10 +56,10 @@ static constexpr int TURN_AFTER_PRIMARY_DEG = 85;
 static constexpr int TURN_YELLOW_DEG = 90;
 static constexpr int TURN_HOME_DEG = 90;
 
-static constexpr int TH_CROSSOUTBOUND = 900;
-static constexpr int TH_FOLLOW_PRIMARY_LANE = 670;
-static constexpr int TH_FOLLOW_YELLOW_LANE = 900;
-static constexpr int TH_CROSS_HOME = 1300;
+static constexpr int TH_CROSSOUTBOUND = 1500;
+static constexpr int TH_FOLLOW_PRIMARY_LANE = 1500;
+static constexpr int TH_FOLLOW_YELLOW_LANE = 1500;
+static constexpr int TH_CROSS_HOME = 1500;
 
 // COLOR DETECTION CODE
 constexpr int NUM_SAMPLES = 16;

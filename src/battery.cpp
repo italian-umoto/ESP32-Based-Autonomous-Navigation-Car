@@ -20,7 +20,7 @@ BatteryLevel checkBatteryLevel() {
 
     bool bat_stat = (filtered_voltage < THRESHOLD_VOLTAGE);
     char str[50] = "";
-    snprintf(str, 50, "Battery status: %.4fV\n", filtered_voltage);
+    // snprintf(str, 50, "Battery status: %.4fV\n", filtered_voltage);
     Serial.write(str);
     digitalWrite(BAT_STATUS_LED_PIN, bat_stat? HIGH : LOW);
     return (BatteryLevel) bat_stat;

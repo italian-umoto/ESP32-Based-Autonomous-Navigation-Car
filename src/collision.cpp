@@ -34,5 +34,11 @@ CollisionReading readCollisionDetection(int threshold) {
   digitalWrite(IR_LED_PIN, LOW);
 
   int reflected = illuminated - background;
-  return {background, illuminated, reflected, reflected > threshold};
+  bool collision = reflected > threshold;
+
+  Serial.printf("Background: %d | Illuminated: %d | Reflected: %d | Threshold: %d | Collision: %s\n",
+                background, illuminated, reflected, threshold,
+                collision ? "YES" : "NO");
+
+  return {background, illuminated, reflected, collision};
 }
