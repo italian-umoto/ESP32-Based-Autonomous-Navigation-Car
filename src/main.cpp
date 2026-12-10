@@ -1,5 +1,5 @@
-#include "collision.h"
 #include "battery.h"
+#include "collision.h"
 #include "color_sensor.h"
 #include "fsm.h"
 #include "motors.h"
@@ -8,7 +8,6 @@
 FSM fsm;
 
 void setup() {
-
   delay(2500);
 
   Serial.begin(115200);
@@ -21,11 +20,11 @@ void setup() {
   websocketInit();
 
   delay(500);
+  fsm.begin();
+  fsm.startRoute();
 }
 
-void loop() {
-  fsm.tick();
-}
+void loop() { fsm.tick(); }
 
 // void setup() {
 //   Serial.begin(115200);

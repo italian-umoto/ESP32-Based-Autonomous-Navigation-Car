@@ -1,6 +1,8 @@
 #pragma once
 #include "color_sensor.h"
 
+#define JOINT_DEMO
+
 #define BOT_ID 1
 
 // ======================= BOT 1 CONFIG =======================
@@ -17,10 +19,14 @@ static constexpr int TURN_AFTER_PRIMARY_DEG = -65;
 static constexpr int TURN_YELLOW_DEG = -80;
 static constexpr int TURN_HOME_DEG = -90;
 
-static constexpr int TH_CROSSOUTBOUND = 1400;
-static constexpr int TH_FOLLOW_PRIMARY_LANE = 1067;
-static constexpr int TH_FOLLOW_YELLOW_LANE = 1400;
-static constexpr int TH_CROSS_HOME = 1400;
+#ifdef JOINT_DEMO
+static constexpr int TH_CROSSOUTBOUND = 180;
+#else
+static constexpr int TH_CROSSOUTBOUND = 270;
+#endif
+static constexpr int TH_FOLLOW_PRIMARY_LANE = 270;
+static constexpr int TH_FOLLOW_YELLOW_LANE = 270;
+static constexpr int TH_CROSS_HOME = 270;
 
 // COLOR DETECTION CODE
 constexpr int NUM_SAMPLES = 16; // ADC reads averaged per measurement
@@ -56,10 +62,14 @@ static constexpr int TURN_AFTER_PRIMARY_DEG = 85;
 static constexpr int TURN_YELLOW_DEG = 90;
 static constexpr int TURN_HOME_DEG = 90;
 
-static constexpr int TH_CROSSOUTBOUND = 1350;
-static constexpr int TH_FOLLOW_PRIMARY_LANE = 1500;
-static constexpr int TH_FOLLOW_YELLOW_LANE = 1500;
-static constexpr int TH_CROSS_HOME = 1500;
+#ifdef JOINT_DEMO
+static constexpr int TH_CROSSOUTBOUND = 200;
+#else
+static constexpr int TH_CROSSOUTBOUND = 270;
+#endif
+static constexpr int TH_FOLLOW_PRIMARY_LANE = 270;
+static constexpr int TH_FOLLOW_YELLOW_LANE = 270;
+static constexpr int TH_CROSS_HOME = 270;
 
 // COLOR DETECTION CODE
 constexpr int NUM_SAMPLES = 16;
@@ -77,13 +87,10 @@ constexpr int RED_G_MAX = 480;
 constexpr int RED_B_MAX = 700;
 
 // COLOR STRENGTH CALIBRATION
-constexpr float DARK_R = 130.0f,
-                RED_R_FULL = 375.0f;
+constexpr float DARK_R = 130.0f, RED_R_FULL = 375.0f;
 
-constexpr float DARK_R2 = 130.0f,
-                YELLOW_R_FULL = 815.0f;
+constexpr float DARK_R2 = 130.0f, YELLOW_R_FULL = 815.0f;
 
-constexpr float DARK_G = 220.0f,
-                BLUE_G_FULL = 650.0f;
+constexpr float DARK_G = 220.0f, BLUE_G_FULL = 650.0f;
 
 #endif

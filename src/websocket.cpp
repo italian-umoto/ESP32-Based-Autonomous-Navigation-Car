@@ -1,4 +1,5 @@
 #include "websocket.h"
+#include "bot_config.h"
 #include "websocket_secrets.h"
 #include <ArduinoJson.h>
 #include <WiFi.h>
@@ -8,7 +9,14 @@ const char *SERVER_IP = "10.5.9.24"; // Tufts WS IP
 // const char* SERVER_IP = "10.0.0.95"; // AJ laptop IP
 const uint16_t SERVER_PORT = 80;
 const char *SERVER_PATH = "/ws";
+
+#if BOT_ID == 1
 const char *CLIENT_ID = "MAGICSMOKE67";
+const char *OTHER_CLIENT_ID = "MSMOKETEST01";
+#elif BOT_ID == 2
+const char *CLIENT_ID = "MSMOKETEST01";
+const char *OTHER_CLIENT_ID = "MAGICSMOKE67";
+#endif
 
 // NETWORK CONTFIG
 const char *WIFI_SSID = SECRET_SSID;
@@ -20,8 +28,9 @@ bool authenticated = false;
 unsigned long lastSendTime = 0;
 
 // uh oh
-static void runScript();
 static void sendTelemetry();
+
+static QueueHandle_t signalQueue;
 
 // These 3 *need* to be volatile for atomic writes?
 //
@@ -91,7 +100,7 @@ static void parseAndStore(const String &message) {
 static void websocketTask(void *pvParameters) {
   for (;;) {
     webSocket.loop();
-    runScript();
+    sendSignals();
     sendTelemetry();
     vTaskDelay(pdMS_TO_TICKS(10));
   }
@@ -161,6 +170,7 @@ void websocketInit() {
   webSocket.onEvent(webSocketEvent);
   webSocket.setReconnectInterval(5000);
   webSocket.enableHeartbeat(15000, 3000, 2);
+  signalQueue = xQueueCreate(8, sizeof(int));
 
   // Create an RTOS task to poll the websocket so we can FSM on other CPU
   // https://randomnerdtutorials.com/esp32-freertos-arduino-tasks
@@ -172,46 +182,6 @@ void websocketInit() {
                           &WebTask,
                           0 // Core #
   );
-}
-
-/* Tentative sending code
- * You can fill SCRIPT with whatever commands you want
- * in the form STATE, ARG, DELAY
- * where delay is time in ms until next send
- *
- * Setting script_enabled = true enables the script at compile time
- */
-struct ScriptStep {
-  int32_t state;
-  int32_t arg;
-  uint32_t hold_ms;
-};
-
-static const ScriptStep SCRIPT[] = {
-    {1, 300, 2000}, {4, 200, 3000}, {1, 300, 2000},
-    {3, 200, 3000}, {0, 0, 10000},
-};
-static constexpr size_t SCRIPT_LEN = sizeof(SCRIPT) / sizeof(SCRIPT[0]);
-
-static bool script_enabled = false;
-static size_t script_idx = 0;
-static unsigned long next_send_at = 0;
-
-static void runScript() {
-  if (!script_enabled || !authenticated)
-    return;
-  if ((long)(millis() - next_send_at) < 0)
-    return;
-
-  const ScriptStep &s = SCRIPT[script_idx];
-  char buf[64];
-  snprintf(buf, sizeof buf, "%s set: STATE=%ld,%ld", CLIENT_ID, (long)s.state,
-           (long)s.arg);
-  webSocket.sendTXT(buf);
-  Serial.printf("Sent: %s\n", buf);
-
-  next_send_at = millis() + s.hold_ms;
-  script_idx = (script_idx + 1) % SCRIPT_LEN;
 }
 
 // --- Telemetry (FSM on core 1 -> websocket on core 0) ---
@@ -245,4 +215,19 @@ static void sendTelemetry() {
 
   if (have)
     webSocket.sendTXT(buf); // send outside the critical section
+}
+
+// NEW JOINT DEMO CODE
+
+void signal(int cmd) { xQueueSend(signalQueue, &cmd, 0); }
+
+void sendSignals() {
+  if (!authenticated)
+    return;
+  int cmd;
+  while (xQueueReceive(signalQueue, &cmd, 0) == pdTRUE) {
+    char msg[64];
+    snprintf(msg, sizeof msg, "%s set: STATE=%d,0", OTHER_CLIENT_ID, cmd);
+    webSocket.sendTXT(msg);
+  }
 }

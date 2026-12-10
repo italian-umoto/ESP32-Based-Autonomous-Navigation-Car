@@ -1,4 +1,5 @@
 #pragma once
+#include "bot_config.h"
 #include "color_sensor.h"
 #include <stdint.h>
 
@@ -27,14 +28,15 @@ public:
   void tick();
 
   void readSensors();
+  void startRoute();
 
 private:
   void handleCommand();
   void handleManual();
   void runRoute();
+  void serviceSignals();
 
   // used to handle movement between steps
-  void startRoute();
   void transitionTo(State next);
 
   // implementation of "state logic"
@@ -46,12 +48,12 @@ private:
   void followLaneUntilWall(DetectedColor color, State next);
 
   // helpers
-  bool buttonPressed();
   void showState();
+  void signalState(int cmd);
 
   // mode and state
   bool solo = false;
-  State state = State::Idle;
+  State state = State::CrossOutbound;
   uint32_t manualCommand = 0;
   uint32_t manualValue = 0;
 
@@ -66,4 +68,11 @@ private:
   int entryLeft = 0;   // left encoder count
   int entryRight = 0;  // right encoder count
   int laneMatches = 0; // consecutive ticks the target lane color was seen
+
+  bool entrySignalSent = false;
+  bool gotPrimaryFound = false;
+  bool gotFinished = false;
+
+  int32_t outgoing = -1;
+  uint32_t lastSignalMs = 0;
 };

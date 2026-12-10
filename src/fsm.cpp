@@ -31,6 +31,14 @@ static constexpr int CMD_TURN_RIGHT = 5; // altValue = radius (mm)
 static constexpr int CMD_TURN_LEFT = 6;  // altValue = radius (mm)
 static constexpr int CMD_START_ROUTE = 7;
 
+#ifdef JOINT_DEMO
+static constexpr int CMD_PRIMARY_FOUND = 8;
+static constexpr int CMD_JOINT_START = 9;
+static constexpr int CMD_ACK = 10;
+static constexpr int CMD_FINISHED = 11;
+
+#endif
+
 // for button and onboard LED
 static constexpr uint32_t BUTTON_DEBOUNCE_MS = 10;
 static constexpr uint8_t BRIGHT = 64;
@@ -90,9 +98,11 @@ static const char *stateName(FSM::State state) {
 void FSM::begin() {
   pinMode(STATE_TRANSITION_PIN, INPUT_PULLUP);
   showState();
+  state = State::CrossOutbound;
 }
 
 void FSM::tick() {
+  serviceSignals();
   handleCommand();
   readSensors();
   if (solo)
@@ -102,24 +112,40 @@ void FSM::tick() {
 }
 
 void FSM::handleCommand() {
-  // read the button
-  const bool buttonWasPressed = buttonPressed();
-
-  Command cmd;
+  Command cmd{};
   if (getCommand(cmd)) {
-    if (cmd.value == CMD_STOP) {
+    switch (cmd.value) {
+    case CMD_STOP:
       solo = false;
       manualCommand = manualValue = 0;
+      gotPrimaryFound = gotFinished = false;
+      outgoing = -1;
       transitionTo(State::Idle);
-    } else if (cmd.value == CMD_START_ROUTE) {
+      break;
+    case CMD_START_ROUTE:
       startRoute();
-    } else if (!solo && cmd.value < CMD_START_ROUTE) {
-      // ignores all other websocket commands for now in solo...
-      manualCommand = cmd.value;
-      manualValue = cmd.altValue;
+      break;
+    case CMD_PRIMARY_FOUND:
+      gotPrimaryFound = true;
+      signal(CMD_ACK);
+      break;
+    case CMD_FINISHED:
+      gotFinished = true;
+      signal(CMD_ACK);
+      break;
+    case CMD_JOINT_START:
+      signal(CMD_ACK);
+      break;
+    case CMD_ACK:
+      outgoing = -1; // stop re-sending
+      break;
+    default:
+      if (!solo && cmd.value < CMD_START_ROUTE) {
+        manualCommand = cmd.value;
+        manualValue = cmd.altValue;
+      }
+      break;
     }
-  } else if (buttonWasPressed) {
-    startRoute();
   }
 }
 
@@ -129,25 +155,30 @@ static constexpr uint32_t TELEMETRY_PERIOD_MS = 100;
 void FSM::readSensors() {
 
   CollisionReading collision{};
-
-  switch (state) {
-    case State::CrossOutbound: 
+#if defined(JOINT_DEMO) && BOT_ID == 2
+  if (gotPrimaryFound) {
+#endif
+    switch (state) {
+    case State::CrossOutbound:
       collision = readCollisionDetection(TH_CROSSOUTBOUND);
       break;
-    case State::FollowPrimaryLane: 
+    case State::FollowPrimaryLane:
       collision = readCollisionDetection(TH_FOLLOW_PRIMARY_LANE);
       break;
-    case State::FollowYellowLane: 
+    case State::FollowYellowLane:
       collision = readCollisionDetection(TH_FOLLOW_YELLOW_LANE);
       break;
     case State::CrossHome:
       collision = readCollisionDetection(TH_CROSS_HOME);
       break;
     case State::Idle:
-      collision = readCollisionDetection(0);
+      collision = readCollisionDetection(10000);
     default:
       break;
+    }
+#if defined(JOINT_DEMO) && BOT_ID == 2
   }
+#endif
 
   wall = collision.imminent_collision;
 
@@ -185,8 +216,9 @@ void FSM::readSensors() {
              collision.reflected
 
     );
-
+#ifndef JOINT_DEMO
     publishTelemetry(msg);
+#endif
   }
 }
 
@@ -223,12 +255,26 @@ void FSM::handleManual() {
 void FSM::runRoute() {
   switch (state) {
   case State::Idle:
+    drive_stop();
+    break;
   case State::Complete:
+#ifdef JOINT_DEMO
+    signalState(CMD_FINISHED);
+#endif
     drive_stop();
     break;
   // ALL OF THESE ARE TAKING NEXT STATE AS A PARAM
   // go forward -> turn around -> find the primary lane
   case State::CrossOutbound: // 1
+#if defined(JOINT_DEMO) && BOT_ID == 2
+    if (!gotPrimaryFound) {
+      drive_stop();
+      break;
+    }
+#endif
+#ifdef JOINT_DEMO
+    signalState(CMD_JOINT_START);
+#endif
     driveUntilWall(State::TurnBack);
     break;
   case State::TurnBack:
@@ -244,6 +290,9 @@ void FSM::runRoute() {
     turnThen(TURN_BEFORE_PARIMARY_DEG, State::FollowPrimaryLane);
     break;
   case State::FollowPrimaryLane: // 2
+#if defined(JOINT_DEMO)
+    signalState(CMD_PRIMARY_FOUND);
+#endif
     followLaneUntilWall(PRIMARY, State::TurnTowardYellow);
     break;
   case State::BackupFromWall:
@@ -262,6 +311,17 @@ void FSM::runRoute() {
     turnThen(TURN_YELLOW_DEG, State::FollowYellowLane);
     break;
   case State::FollowYellowLane: // 3
+#if defined(JOINT_DEMO) && BOT_ID == 1
+    if (!gotPrimaryFound) {
+      drive_stop();
+      break;
+    }
+#elif defined(JOINT_DEMO) && BOT_ID == 2
+    if (!gotFinished) {
+      drive_stop();
+      break;
+    }
+#endif
     followLaneUntilWall(DetectedColor::Yellow, State::TurnTowardHome);
     break;
   case State::TurnTowardHome:
@@ -286,6 +346,7 @@ void FSM::transitionTo(State next) {
   entryLeft = left_encoder_count();
   entryRight = right_encoder_count();
   laneMatches = 0;
+  entrySignalSent = false;
   resetLaneFollowing();
 
   Serial.printf("State -> %s\n", stateName(next));
@@ -354,28 +415,35 @@ void FSM::followLaneUntilWall(DetectedColor color, State next) {
 // helpers
 // -------------------------------------------------------------------
 
-bool FSM::buttonPressed() {
-  static int lastReading = HIGH;
-  static int stableState = HIGH;
-  static uint32_t lastChangeMs = 0;
-
-  const int reading = digitalRead(STATE_TRANSITION_PIN);
-  const uint32_t now = millis();
-
-  if (reading != lastReading) {
-    lastChangeMs = now;
-    lastReading = reading;
-  }
-
-  if (now - lastChangeMs > BUTTON_DEBOUNCE_MS && reading != stableState) {
-    stableState = reading;
-    return stableState == LOW;
-  }
-  return false;
-}
-
 void FSM::showState() {
   const Rgb c = solo ? ROUTE_COLORS[static_cast<int>(state) % NUM_ROUTE_COLORS]
                      : MANUAL_COLOR;
   rgbLedWrite(STATE_INDICATOR_LED, c.r, c.g, c.b);
+}
+
+static constexpr uint32_t RESEND_MS = 100;
+
+void FSM::signalState(int cmd) {
+  if (entrySignalSent)
+    return;
+  entrySignalSent = true;
+  outgoing = cmd;
+  lastSignalMs = millis() - RESEND_MS; // send on the next serviceSignals()
+}
+
+void signalLED() {
+  for (int i = 0; i < 5; i++) {
+    rgbLedWrite(STATE_INDICATOR_LED, BRIGHT, BRIGHT, BRIGHT);
+    rgbLedWrite(STATE_INDICATOR_LED, 0, 0, 0);
+  }
+}
+
+void FSM::serviceSignals() {
+  if (outgoing < 0)
+    return;
+  if (millis() - lastSignalMs >= RESEND_MS) {
+    signal(outgoing);
+    lastSignalMs = millis();
+    signalLED();
+  }
 }

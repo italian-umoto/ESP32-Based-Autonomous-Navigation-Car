@@ -9,7 +9,7 @@ AUTH_ID = "MSMOKETEST01"
 CMD_PREFIX = "MAGICSMOKE67"
 DEFAULT_URL = "ws://10.5.9.24:80/ws"
 # DEFAULT_URL = "ws://10.0.0.95:80/ws"
-NUM_STATES = 7
+NUM_STATES = 10
 
 
 def build_command(line: str):
