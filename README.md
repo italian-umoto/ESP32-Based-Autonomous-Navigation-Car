@@ -45,11 +45,11 @@ For example, the client converts `7,0` into `MAGICSMOKE67 set: STATE=7,0`.
 
 ## Team Members
 This project was developed by:
-* **[]** - []
-* **[]** - []
-* **[]** - []
-* **[]** - []
-* **[]** - []
+* Joon Heo - role
+* Jiacheng Huang - role
+* Aj Romeo - role
+* Larry Qiu - role
+* Justin Zhang - role
 
 ## Acknowledgments
 We would like to thank Professor Al-Zogbi, Professor Carlson, and the EE31 TA's for providing the guidance and resources that helped us complete this project.
