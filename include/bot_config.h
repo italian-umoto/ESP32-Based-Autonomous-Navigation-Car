@@ -20,7 +20,7 @@ static constexpr int TURN_YELLOW_DEG = -80;
 static constexpr int TURN_HOME_DEG = -90;
 
 #ifdef JOINT_DEMO
-static constexpr int TH_CROSSOUTBOUND = 180;
+static constexpr int TH_CROSSOUTBOUND = 160;
 #else
 static constexpr int TH_CROSSOUTBOUND = 270;
 #endif
@@ -69,7 +69,7 @@ static constexpr int TH_CROSSOUTBOUND = 270;
 #endif
 static constexpr int TH_FOLLOW_PRIMARY_LANE = 270;
 static constexpr int TH_FOLLOW_YELLOW_LANE = 270;
-static constexpr int TH_CROSS_HOME = 270;
+static constexpr int TH_CROSS_HOME = 250;
 
 // COLOR DETECTION CODE
 constexpr int NUM_SAMPLES = 16;

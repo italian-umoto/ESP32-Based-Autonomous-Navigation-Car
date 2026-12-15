@@ -31,13 +31,10 @@ static constexpr int CMD_TURN_RIGHT = 5; // altValue = radius (mm)
 static constexpr int CMD_TURN_LEFT = 6;  // altValue = radius (mm)
 static constexpr int CMD_START_ROUTE = 7;
 
-#ifdef JOINT_DEMO
 static constexpr int CMD_PRIMARY_FOUND = 8;
 static constexpr int CMD_JOINT_START = 9;
 static constexpr int CMD_ACK = 10;
 static constexpr int CMD_FINISHED = 11;
-
-#endif
 
 // for button and onboard LED
 static constexpr uint32_t BUTTON_DEBOUNCE_MS = 10;
@@ -109,6 +106,7 @@ void FSM::tick() {
     runRoute();
   else
     handleManual();
+  updateLed();
 }
 
 void FSM::handleCommand() {
@@ -149,9 +147,8 @@ void FSM::handleCommand() {
   }
 }
 
-static constexpr uint32_t TELEMETRY_PERIOD_MS = 100;
+static constexpr uint32_t TELEMETRY_PERIOD_MS = 500;
 
-// JUMP
 void FSM::readSensors() {
 
   CollisionReading collision{};
@@ -422,20 +419,27 @@ void FSM::showState() {
 }
 
 static constexpr uint32_t RESEND_MS = 100;
+static constexpr uint32_t BLINK_PERIOD_MS = 400;
+static constexpr uint32_t BLINK_ON_MS = 80;
+
+void FSM::updateLed() {
+  const bool white =
+      outgoing >= 0 && (millis() % BLINK_PERIOD_MS) < BLINK_ON_MS;
+  if (white == ledWhite)
+    return; // only write the LED when it changes
+  ledWhite = white;
+  if (white)
+    rgbLedWrite(STATE_INDICATOR_LED, BRIGHT, BRIGHT, BRIGHT);
+  else
+    showState();
+}
 
 void FSM::signalState(int cmd) {
   if (entrySignalSent)
     return;
   entrySignalSent = true;
   outgoing = cmd;
-  lastSignalMs = millis() - RESEND_MS; // send on the next serviceSignals()
-}
-
-void signalLED() {
-  for (int i = 0; i < 5; i++) {
-    rgbLedWrite(STATE_INDICATOR_LED, BRIGHT, BRIGHT, BRIGHT);
-    rgbLedWrite(STATE_INDICATOR_LED, 0, 0, 0);
-  }
+  lastSignalMs = millis() - RESEND_MS;
 }
 
 void FSM::serviceSignals() {
@@ -444,6 +448,5 @@ void FSM::serviceSignals() {
   if (millis() - lastSignalMs >= RESEND_MS) {
     signal(outgoing);
     lastSignalMs = millis();
-    signalLED();
   }
 }
