@@ -38,6 +38,7 @@ private:
 
   // used to handle movement between steps
   void transitionTo(State next);
+  void updateLed();
 
   // implementation of "state logic"
   void driveUntilWall(State next);
@@ -72,6 +73,7 @@ private:
   bool entrySignalSent = false;
   bool gotPrimaryFound = false;
   bool gotFinished = false;
+  bool ledWhite = false;
 
   int32_t outgoing = -1;
   uint32_t lastSignalMs = 0;

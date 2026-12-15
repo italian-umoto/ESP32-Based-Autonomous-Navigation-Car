@@ -6,8 +6,9 @@
 
 // SERVER CONSTANTS
 const char *SERVER_IP = "10.5.9.24"; // Tufts WS IP
-// const char* SERVER_IP = "10.0.0.95"; // AJ laptop IP
+// const char *SERVER_IP = "10.5.8.190"; // AJ laptop IP
 const uint16_t SERVER_PORT = 80;
+// const uint16_t SERVER_PORT = 8080; // TEST PORT
 const char *SERVER_PATH = "/ws";
 
 #if BOT_ID == 1
