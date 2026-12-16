@@ -20,12 +20,12 @@ static constexpr int TURN_YELLOW_DEG = -80;
 static constexpr int TURN_HOME_DEG = -90;
 
 #ifdef JOINT_DEMO
-static constexpr int TH_CROSSOUTBOUND = 160;
+static constexpr int TH_CROSSOUTBOUND = 100;
 #else
-static constexpr int TH_CROSSOUTBOUND = 270;
+static constexpr int TH_CROSSOUTBOUND = 120;
 #endif
-static constexpr int TH_FOLLOW_PRIMARY_LANE = 270;
-static constexpr int TH_FOLLOW_YELLOW_LANE = 270;
+static constexpr int TH_FOLLOW_PRIMARY_LANE = 130;
+static constexpr int TH_FOLLOW_YELLOW_LANE = 220;
 static constexpr int TH_CROSS_HOME = 270;
 
 // COLOR DETECTION CODE
@@ -54,7 +54,7 @@ constexpr float DARK_G = 1200.0f, BLUE_G_FULL = 2780.0f; // blue: green channel
 
 constexpr DetectedColor PRIMARY = DetectedColor::Blue;
 
-static constexpr int TURNAROUND_DEG = -180;
+static constexpr int TURNAROUND_DEG = -170;
 
 // The bot is not perpendicular to the wall, so it needs to turn a little more
 static constexpr int TURN_BEFORE_PARIMARY_DEG = 90;
@@ -63,34 +63,44 @@ static constexpr int TURN_YELLOW_DEG = 90;
 static constexpr int TURN_HOME_DEG = 90;
 
 #ifdef JOINT_DEMO
-static constexpr int TH_CROSSOUTBOUND = 200;
+static constexpr int TH_CROSSOUTBOUND = 150;
 #else
-static constexpr int TH_CROSSOUTBOUND = 270;
+static constexpr int TH_CROSSOUTBOUND = 150;
 #endif
-static constexpr int TH_FOLLOW_PRIMARY_LANE = 270;
-static constexpr int TH_FOLLOW_YELLOW_LANE = 270;
-static constexpr int TH_CROSS_HOME = 250;
+static constexpr int TH_FOLLOW_PRIMARY_LANE = 100;
+static constexpr int TH_FOLLOW_YELLOW_LANE = 150;
+static constexpr int TH_CROSS_HOME = 145;
+
 
 // COLOR DETECTION CODE
 constexpr int NUM_SAMPLES = 16;
 constexpr int SETTLE_US = 500;
 
-constexpr int YELLOW_R_MIN = 650;
-constexpr int YELLOW_G_MIN = 600;
+// YELLOW
+constexpr int YELLOW_R_MIN = 300;
+constexpr int YELLOW_G_MIN = 500;
 
+// BLUE
 constexpr int BLUE_G_MIN = 500;
-constexpr int BLUE_B_MIN = 450;
-constexpr int BLUE_R_MAX = 270;
+constexpr int BLUE_B_MIN = 425;
+constexpr int BLUE_R_MAX = 250;
 
-constexpr int RED_R_MIN = 300;
-constexpr int RED_G_MAX = 480;
-constexpr int RED_B_MAX = 700;
+// RED
+constexpr int RED_R_MIN = 145;
+constexpr int RED_G_MAX = 1150;
+constexpr int RED_B_MAX = 320;
 
 // COLOR STRENGTH CALIBRATION
-constexpr float DARK_R = 130.0f, RED_R_FULL = 375.0f;
+// Temporarily calibrated to the right sensor
 
-constexpr float DARK_R2 = 130.0f, YELLOW_R_FULL = 815.0f;
+constexpr float DARK_R = 105.0f;
+constexpr float RED_R_FULL = 389.0f;
 
-constexpr float DARK_G = 220.0f, BLUE_G_FULL = 650.0f;
+constexpr float DARK_R2 = 105.0f;
+constexpr float YELLOW_R_FULL = 804.0f;
+
+constexpr float DARK_G = 157.0f;
+constexpr float BLUE_G_FULL = 648.0f;
+
 
 #endif
