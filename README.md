@@ -190,7 +190,7 @@ The robots act as WebSocket clients rather than hosting their own servers. Incom
 ## Team Members
 This project was developed by:
 * Joon Heo - CAD, PCB design, and battery charge tracking system
-* Jiacheng Huang - role
+* Jiacheng Huang - Hardware, Color Sensing, Collision Avoidance
 * Aj Romeo - role
 * Larry Qiu - role
 * Justin Zhang - role
