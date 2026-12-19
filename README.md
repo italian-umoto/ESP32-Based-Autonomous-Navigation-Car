@@ -170,15 +170,12 @@ The battery-monitoring circuit uses a resistor divider to scale the battery volt
 The robots act as WebSocket clients rather than hosting their own servers. Incoming commands are checked for the intended robot ID, message source, and expected command format. The current implementation uses an unencrypted connection and fixed client IDs, so it is intended for a controlled network. A future deployment should use TLS (`wss://`), authenticated per-robot credentials, and server-side authorization.
 
 ## Team Members
-
-- Joon Heo
-- Jiacheng Huang
-- Aj Romeo
-- Larry Qiu
-- Justin Zhang
+This project was developed by:
+* Joon Heo - CAD, PCB design, and battery charge tracking system
+* Jiacheng Huang - role
+* Aj Romeo - role
+* Larry Qiu - role
+* Justin Zhang - role
 
 ## Acknowledgments
-
-We would like to thank Professor Al-Zogbi, Professor Carlson, and the EE31 teaching assistants for their guidance and resources throughout this project.
-
-<p align="center"><em>Built by Team Magic Smoke.</em></p>
+We would like to thank Professor Al-Zogbi, Professor Carlson, and the EE31 TAs for providing the guidance and resources that helped us complete this project.
