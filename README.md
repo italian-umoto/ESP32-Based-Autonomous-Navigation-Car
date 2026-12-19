@@ -5,8 +5,8 @@
 <h1 align="center">ESP32 Autonomous Navigation Car</h1>
 
 <p align="center">
-  <strong>Team Magic Smoke · EE31 Robotics Project</strong><br>
-  Autonomous navigation, embedded control, custom hardware, and cooperative robotics.
+  <strong>Team Magic Smoke · EE31 Junior Design Project</strong><br>
+  Autonomous Navigation, Embedded Control, Custom Hardware, and Cooperative Robotics.
 </p>
 
 <p align="center">
