@@ -28,6 +28,24 @@ The robots approach a wall, turn toward their assigned primary-colored lane (red
 - **Modular mechanical design:** A 3D-printed chassis, removable ESP32, and labeled screw terminals make assembly and maintenance easier.
 - **Battery monitoring:** A filtered battery-voltage measurement drives a dedicated low-battery warning LED.
 
+## Table of Contents
+- Hardware
+  - Custom PCB
+  - Circuit Schematic
+  - Wiring Diagram
+  - Mechanical Assembly
+- Software and Setup
+  - Prerequisites
+  - Configuring the Firmware
+  - Operating Modes
+  - Build, Upload, and Monitor
+- Autonomous Operation
+  - Manual Control
+  - Calibration and Troubleshooting
+- Battery Monitoring and Network Security
+- Team Members
+- Acknowledgements
+
 ## Hardware
 
 | Subsystem | Components / implementation |
@@ -93,7 +111,7 @@ git clone https://github.com/italian-umoto/ESP32-Based-Autonomous-Navigation-Car
 cd ESP32-Based-Autonomous-Navigation-Car
 ```
 
-### Configure the Firmware
+### Configuring the Firmware
 
 1. Set `BOT_ID` to `1` or `2` in `include/bot_config.h`.
 2. Select joint or solo mode using `JOINT_DEMO` in the same configuration file.
