@@ -1,44 +1,41 @@
-#include "collision.h"
-#include "pins.h"
+// collision.cpp
+// IR reflectance collision detection with ambient light rejection
+
 #include <Arduino.h>
 
-static const int NUM_SAMPLES = 10;
+#include "collision.h"
+#include "pins.h"
 
-static int readAverageCollison() {
-  long sum = 0;
+static constexpr int NUM_SAMPLES = 10;
+static constexpr int SENSOR_SETTLE_US = 300;
 
-  for (int i = 0; i < NUM_SAMPLES; i++) {
-    sum += analogRead(COLLISION_SENSOR_PIN);
-  }
-
-  return sum / NUM_SAMPLES;
+static int readAverageSensor() {
+    long sum = 0;
+    for (int i = 0; i < NUM_SAMPLES; i++) {
+        sum += analogRead(COLLISION_SENSOR_PIN);
+    }
+    return sum / NUM_SAMPLES;
 }
 
-void setupCollisionDetection() {
-  pinMode(IR_LED_PIN, OUTPUT);
-  digitalWrite(IR_LED_PIN, LOW);
-
-  analogReadResolution(12);
-  analogSetPinAttenuation(COLLISION_SENSOR_PIN, ADC_11db);
+static int readWithLed(bool ledOn) {
+    digitalWrite(IR_LED_PIN, ledOn ? HIGH : LOW);
+    delayMicroseconds(SENSOR_SETTLE_US);
+    return readAverageSensor();
 }
 
-CollisionReading readCollisionDetection(int threshold) {
-  digitalWrite(IR_LED_PIN, LOW);
-  delayMicroseconds(300);
-  int background = readAverageCollison();
+void collisionInit() {
+    pinMode(IR_LED_PIN, OUTPUT);
+    digitalWrite(IR_LED_PIN, LOW);
 
-  digitalWrite(IR_LED_PIN, HIGH);
-  delayMicroseconds(300);
-  int illuminated = readAverageCollison();
+    analogReadResolution(12);
+    analogSetPinAttenuation(COLLISION_SENSOR_PIN, ADC_11db);
+}
 
-  digitalWrite(IR_LED_PIN, LOW);
+CollisionReading readCollision(int threshold) {
+    int background = readWithLed(false);
+    int illuminated = readWithLed(true);
+    digitalWrite(IR_LED_PIN, LOW);
 
-  int reflected = illuminated - background;
-  bool collision = reflected > threshold;
-
-  Serial.printf("Background: %d | Illuminated: %d | Reflected: %d | Threshold: %d | Collision: %s\n",
-                background, illuminated, reflected, threshold,
-                collision ? "YES" : "NO");
-
-  return {background, illuminated, reflected, collision};
+    int reflected = illuminated - background;
+    return {background, illuminated, reflected, reflected > threshold};
 }

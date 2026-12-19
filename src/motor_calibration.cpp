@@ -1,184 +1,92 @@
-#include "motors.h"
-#include "motor_calibration.h"
+// motor_calibration.cpp
+// Duty-to-speed calibration tables and the open-loop test that measured them
+
 #include <Arduino.h>
 
+#include "motor_calibration.h"
+#include "motors.h"
 
-// https://www.pololu.com/product-info-merged/1523
-// Counts per motor shaft rev: 12
-// Gear ratio: 119.76
-// Counts per output shaft rev: 1437.1
-// Emperical: 1425
-
-
-struct calib_entry {
-    float speed;
-    float counts_per_second; // positive
+struct CalibrationPoint {
+    float duty;
+    float cps;
 };
 
-calib_entry motor_calib_left_forward[] = {
-    {0.0f,    0.0f},
-    {250.0f,  0.0f},
-    {500.0f,  0.0f},
-    {750.0f,  0.0f},
-    {1000.0f, 0.0f},
-    {1250.0f, 740.0f},
-    {1500.0f, 1019.0f},
-    {1750.0f, 1247.0f},
-    {2000.0f, 1436.0f},
-    {2250.0f, 1583.0f},
-    {2500.0f, 1725.0f},
-    {2750.0f, 1825.0f},
-    {3000.0f, 1924.0f},
-    {3250.0f, 2000.0f},
-    {3500.0f, 2118.0f},
-    {3750.0f, 2164.0f},
-    {4000.0f, 2242.0f},
-    {4250.0f, 2285.0f},
-    {4500.0f, 2337.0f},
-    {4750.0f, 2428.0f},
+// Measured with runMotorCalibration, cps is always positive
+static constexpr CalibrationPoint LEFT_FORWARD[] = {
+    {0, 0},       {250, 0},     {500, 0},     {750, 0},     {1000, 0},
+    {1250, 740},  {1500, 1019}, {1750, 1247}, {2000, 1436}, {2250, 1583},
+    {2500, 1725}, {2750, 1825}, {3000, 1924}, {3250, 2000}, {3500, 2118},
+    {3750, 2164}, {4000, 2242}, {4250, 2285}, {4500, 2337}, {4750, 2428},
 };
 
-calib_entry motor_calib_right_forward[] = {
-    {0.0f,    0.0f},
-    {250.0f,  0.0f},
-    {500.0f,  0.0f},
-    {750.0f,  0.0f},
-    {1000.0f, 0.0f},
-    {1250.0f, 479.0f},
-    {1500.0f, 756.0f},
-    {1750.0f, 991.0f},
-    {2000.0f, 1207.0f},
-    {2250.0f, 1343.0f},
-    {2500.0f, 1527.0f},
-    {2750.0f, 1664.0f},
-    {3000.0f, 1785.0f},
-    {3250.0f, 1892.0f},
-    {3500.0f, 2001.0f},
-    {3750.0f, 2107.0f},
-    {4000.0f, 2201.0f},
-    {4250.0f, 2283.0f},
-    {4500.0f, 2347.0f},
-    {4750.0f, 2432.0f},
+static constexpr CalibrationPoint LEFT_REVERSE[] = {
+    {0, 0},       {250, 0},     {500, 0},     {750, 173},   {1000, 457},
+    {1250, 761},  {1500, 1057}, {1750, 1289}, {2000, 1473}, {2250, 1632},
+    {2500, 1769}, {2750, 1913}, {3000, 2000}, {3250, 2112}, {3500, 2165},
+    {3750, 2243}, {4000, 2311}, {4250, 2403}, {4500, 2428}, {4750, 2436},
 };
 
-calib_entry motor_calib_left_reverse[] = {
-    {0.0f,    0.0f},
-    {250.0f,  0.0f},
-    {500.0f,  0.0f},
-    {750.0f,  173.0f},
-    {1000.0f, 457.0f},
-    {1250.0f, 761.0f},
-    {1500.0f, 1057.0f},
-    {1750.0f, 1289.0f},
-    {2000.0f, 1473.0f},
-    {2250.0f, 1632.0f},
-    {2500.0f, 1769.0f},
-    {2750.0f, 1913.0f},
-    {3000.0f, 2000.0f},
-    {3250.0f, 2112.0f},
-    {3500.0f, 2165.0f},
-    {3750.0f, 2243.0f},
-    {4000.0f, 2311.0f},
-    {4250.0f, 2403.0f},
-    {4500.0f, 2428.0f},
-    {4750.0f, 2436.0f},
+static constexpr CalibrationPoint RIGHT_FORWARD[] = {
+    {0, 0},       {250, 0},     {500, 0},     {750, 0},     {1000, 0},
+    {1250, 479},  {1500, 756},  {1750, 991},  {2000, 1207}, {2250, 1343},
+    {2500, 1527}, {2750, 1664}, {3000, 1785}, {3250, 1892}, {3500, 2001},
+    {3750, 2107}, {4000, 2201}, {4250, 2283}, {4500, 2347}, {4750, 2432},
 };
 
-calib_entry motor_calib_right_reverse[] = {
-    {0.0f,    0.0f},
-    {250.0f,  0.0f},
-    {500.0f,  0.0f},
-    {750.0f,  0.0f},
-    {1000.0f, 0.0f},
-    {1250.0f, 509.0f},
-    {1500.0f, 793.0f},
-    {1750.0f, 1025.0f},
-    {2000.0f, 1235.0f},
-    {2250.0f, 1405.0f},
-    {2500.0f, 1562.0f},
-    {2750.0f, 1700.0f},
-    {3000.0f, 1820.0f},
-    {3250.0f, 1956.0f},
-    {3500.0f, 2083.0f},
-    {3750.0f, 2179.0f},
-    {4000.0f, 2281.0f},
-    {4250.0f, 2372.0f},
-    {4500.0f, 2466.0f},
-    {4750.0f, 2544.0f},
+static constexpr CalibrationPoint RIGHT_REVERSE[] = {
+    {0, 0},       {250, 0},     {500, 0},     {750, 0},     {1000, 0},
+    {1250, 509},  {1500, 793},  {1750, 1025}, {2000, 1235}, {2250, 1405},
+    {2500, 1562}, {2750, 1700}, {3000, 1820}, {3250, 1956}, {3500, 2083},
+    {3750, 2179}, {4000, 2281}, {4250, 2372}, {4500, 2466}, {4750, 2544},
 };
 
-int calib_entry_count = 20;
+template <size_t N> static float dutyForCps(const CalibrationPoint (&table)[N], float cps) {
+    if (cps <= table[0].cps)
+        return table[0].duty;
 
-float calib_table_inverse_lookup(calib_entry* entry_table, float counts_per_second) {
-    float prev_table_cps = entry_table[0].counts_per_second;
-    if (counts_per_second <= prev_table_cps) {
-        return entry_table[0].speed;
-    }
-    for (int i = 1; i < calib_entry_count; i++) {
-        float curr_table_cps = entry_table[i].counts_per_second;
-        if (curr_table_cps >= counts_per_second) {
-            float fraction = (counts_per_second - prev_table_cps) / (curr_table_cps - prev_table_cps);
-            return entry_table[i-1].speed + fraction * (entry_table[i].speed - entry_table[i-1].speed );
+    for (size_t i = 1; i < N; i++) {
+        if (table[i].cps >= cps) {
+            float fraction = (cps - table[i - 1].cps) / (table[i].cps - table[i - 1].cps);
+            return table[i - 1].duty + fraction * (table[i].duty - table[i - 1].duty);
         }
-        prev_table_cps = curr_table_cps;
     }
-    return entry_table[calib_entry_count-1].speed;
+    return table[N - 1].duty;
 }
 
-float feedforward_left_speed(float cps) {
-    if (cps > 0) {
-        return calib_table_inverse_lookup(motor_calib_left_forward, cps);
-    } else {
-        return -calib_table_inverse_lookup(motor_calib_left_reverse, -cps);
-    }
+float feedforwardLeftDuty(float cps) {
+    return cps > 0 ? dutyForCps(LEFT_FORWARD, cps) : -dutyForCps(LEFT_REVERSE, -cps);
 }
 
-
-float feedforward_right_speed(float cps) {
-    if (cps > 0) {
-        return calib_table_inverse_lookup(motor_calib_right_forward, cps);
-    } else {
-        return -calib_table_inverse_lookup(motor_calib_right_reverse, -cps);
-    }
+float feedforwardRightDuty(float cps) {
+    return cps > 0 ? dutyForCps(RIGHT_FORWARD, cps) : -dutyForCps(RIGHT_REVERSE, -cps);
 }
 
-void run_motor_test() {
+static constexpr int TEST_STEPS = 20;
+static constexpr int SETTLE_MS = 500;
+static constexpr int MEASURE_MS = 1000;
+static constexpr int DIRECTIONS[] = {1, -1};
 
+static void measureAtDuty(int signedDuty) {
+    leftSetSignedDuty(signedDuty);
+    rightSetSignedDuty(signedDuty);
+    delay(SETTLE_MS);
 
-    Serial.println("Begin motor speed test (speed -> counts / second)");
+    int startLeft = leftEncoderCount();
+    int startRight = rightEncoderCount();
+    delay(MEASURE_MS);
 
-    for (int mode = 0; mode < 2; mode ++) {
-        if (mode == 0) {
-            bdc_motor_forward(&left_motor);
-            bdc_motor_forward(&right_motor);
-            Serial.println("Forward:");
-        } else {
-            bdc_motor_reverse(&left_motor);
-            bdc_motor_reverse(&right_motor);
-            Serial.println("Reverse:");
-        }
+    int leftCps = (leftEncoderCount() - startLeft) * 1000 / MEASURE_MS;
+    int rightCps = (rightEncoderCount() - startRight) * 1000 / MEASURE_MS;
+    Serial.printf("Duty = %d: left = %d, right = %d\n", abs(signedDuty), leftCps, rightCps);
+}
 
-
-        for (int speed = 0; speed < BDC_MCPWM_DUTY_TICK_MAX; speed += BDC_MCPWM_DUTY_TICK_MAX / 20) {
-            bdc_motor_set_speed(&left_motor, speed);
-            bdc_motor_set_speed(&right_motor, speed);
-
-            delay(500); // wait for steady state
-            
-            int start_left = left_encoder_count();
-            int start_right = right_encoder_count();
-
-            delay(1000);
-            int end_left = left_encoder_count();
-            int end_right = right_encoder_count();
-
-            Serial.print("Speed = ");
-            Serial.print(speed);
-            Serial.print(": left = ");
-            Serial.print(end_left - start_left);
-            Serial.print(", right = ");
-            Serial.println(end_right - start_right);
-        }
-
+void runMotorCalibration() {
+    Serial.println("Duty -> counts per second");
+    for (int direction : DIRECTIONS) {
+        Serial.println(direction > 0 ? "Forward:" : "Reverse:");
+        for (int duty = 0; duty < DUTY_TICK_MAX; duty += DUTY_TICK_MAX / TEST_STEPS)
+            measureAtDuty(direction * duty);
     }
+    leftSetSignedDuty(0);
+    rightSetSignedDuty(0);
 }

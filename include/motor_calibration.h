@@ -1,9 +1,11 @@
+// motor_calibration.h
+// Duty-to-speed calibration tables and the open-loop test that measured them
+
 #pragma once
 
-// Open-loop motor / encoder test helpers (see motor_calibration.cpp)
-void run_motor_test();
+// Signed counts per second to signed duty ticks
+float feedforwardLeftDuty(float cps);
+float feedforwardRightDuty(float cps);
 
-// Feedforward: signed encoder counts per second -> signed duty ticks,
-// interpolated from the measured calibration tables
-float feedforward_left_speed(float cps);
-float feedforward_right_speed(float cps);
+// Prints counts per second at each duty step, run before motorsCommand is ever called
+void runMotorCalibration();

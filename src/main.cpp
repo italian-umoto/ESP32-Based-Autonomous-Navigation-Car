@@ -1,3 +1,10 @@
+/**
+ * main.cpp
+ * Entry point: initializes all modules, then runs the route state machine
+ */
+
+#include <Arduino.h>
+
 #include "battery.h"
 #include "collision.h"
 #include "color_sensor.h"
@@ -5,33 +12,22 @@
 #include "motors.h"
 #include "websocket.h"
 
-FSM fsm;
+static FSM fsm;
 
 void setup() {
-  delay(2500);
+    delay(2500); // Give the USB serial monitor time to attach
 
-  Serial.begin(115200);
+    Serial.begin(115200);
 
-  batteryInit();
-  setup_motors();
-  colorInit();
-  setupCollisionDetection();
+    batteryInit();
+    motorsInit();
+    colorInit();
+    collisionInit();
+    websocketInit(); // Blocks until Wi-Fi connects
 
-  websocketInit();
-
-  delay(500);
-  fsm.begin();
-  fsm.startRoute();
+    delay(500); // Let sensors settle before the first FSM tick
+    fsm.begin();
+    fsm.startRoute();
 }
 
 void loop() { fsm.tick(); }
-
-// void setup() {
-//   Serial.begin(115200);
-//   colorInit();
-// }
-//
-// void loop() {
-//   fsm.readSensors();
-//   delay(500);
-// }

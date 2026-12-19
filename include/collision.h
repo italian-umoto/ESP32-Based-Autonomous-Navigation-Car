@@ -1,11 +1,14 @@
+// collision.h
+// IR reflectance collision detection with ambient light rejection
+
 #pragma once
 
 struct CollisionReading {
     int background;
     int illuminated;
     int reflected;
-    bool imminent_collision;
+    bool imminentCollision;
 };
 
-void setupCollisionDetection();
-CollisionReading readCollisionDetection(int threshold);
+void collisionInit();
+CollisionReading readCollision(int threshold);

@@ -1,40 +1,23 @@
+// drive.h
+// Differential drive commands in encoder counts per second (cps)
+
 #pragma once
 
 constexpr float DRIVE_TRACK_WIDTH_MM = 220.0f;
 constexpr float DRIVE_MAX_WHEEL_CPS = 1700.0f;
 
-void drive_wheels(float left_cps, float right_cps);
+void driveWheels(float leftCps, float rightCps);
 
-/* drive_stop / forward / backward / pivot_cw / pivot_ccw
- *
- * Does what it says on the can
- *
- * Param: speed - cps for each wheel (sign is ignored)
- */
-void drive_stop(void);
-void drive_forward(float speed);
-void drive_backward(float speed);
-void drive_pivot_cw(float speed);
-void drive_pivot_ccw(float speed);
+// Sign of speed is ignored
+void driveStop();
+void driveForward(float speed);
+void driveBackward(float speed);
+void drivePivotCw(float speed);
+void drivePivotCcw(float speed);
 
-/* drive_turn_right / drive_turn_left
- *
- * Drive along an arc at ARC_TURN_CPS (see drive.cpp)
- *
- * Param: radius_mm - radius of the arc. Under 1 mm pivots in place
- */
-void drive_turn_right(float radius_mm);
-void drive_turn_left(float radius_mm);
+// Radius under 1 mm pivots in place
+void driveTurnRight(float radiusMm);
+void driveTurnLeft(float radiusMm);
 
-/* drive_turn
- *
- * Turn in place by a number of degrees, measured with the encoders.
- * Call once per tick until it returns true
- *
- * Params: degrees    - how far to turn (positive -> clockwise)
- *         startLeft  - left encoder count when the turn started
- *         startRight - right encoder count when the turn started
- *
- * Return: true -and stops- once both wheels have turned far enough
- */
-bool drive_turn(int degrees, int startLeft, int startRight);
+// Positive degrees turn clockwise, call every tick until it returns true
+bool driveTurn(int degrees, int startLeftCount, int startRightCount);

@@ -1,27 +1,35 @@
+// battery.cpp
+// Battery voltage monitoring and low-battery LED
+
 #include <Arduino.h>
+
 #include "battery.h"
 #include "pins.h"
-#include <queue>
 
-#define SAMPLES 10
-#define VOLT_MULT_RATIO (R_SHUNT + R_DIV) / R_SHUNT
+static constexpr double R_SHUNT = 2.2e6;
+static constexpr double R_DIV = 4.7e6;
+static constexpr double DIVIDER_RATIO = (R_SHUNT + R_DIV) / R_SHUNT;
+static constexpr double CALIBRATION_OFFSET_V = 1.6;
+static constexpr double THRESHOLD_VOLTAGE = 9.0;
+static constexpr int FILTER_SAMPLES = 10;
 
-double filtered_voltage;
+static double filteredVoltage;
+
+static double readBatteryVoltage() {
+    return analogRead(BAT_VOLTAGE_PIN) * DIVIDER_RATIO / 1000.0 - CALIBRATION_OFFSET_V;
+}
 
 void batteryInit() {
     pinMode(BAT_VOLTAGE_PIN, INPUT);
     pinMode(BAT_STATUS_LED_PIN, OUTPUT);
+    filteredVoltage = readBatteryVoltage();
 }
 
 BatteryLevel checkBatteryLevel() {
-    double voltage = analogRead(BAT_VOLTAGE_PIN) * VOLT_MULT_RATIO / 1000 - 1.6;
+    double voltage = readBatteryVoltage();
+    filteredVoltage = (filteredVoltage * (FILTER_SAMPLES - 1) + voltage) / FILTER_SAMPLES;
 
-    filtered_voltage = (filtered_voltage * (SAMPLES - 1) + voltage) / SAMPLES;
-
-    bool bat_stat = (filtered_voltage < THRESHOLD_VOLTAGE);
-    char str[50] = "";
-    // snprintf(str, 50, "Battery status: %.4fV\n", filtered_voltage);
-    Serial.write(str);
-    digitalWrite(BAT_STATUS_LED_PIN, bat_stat? HIGH : LOW);
-    return (BatteryLevel) bat_stat;
+    bool isLow = filteredVoltage < THRESHOLD_VOLTAGE;
+    digitalWrite(BAT_STATUS_LED_PIN, isLow ? HIGH : LOW);
+    return isLow ? BatteryLevel::REPLACE : BatteryLevel::GOOD;
 }

@@ -1,80 +1,77 @@
+// fsm.h
+// Route state machine, manual drive commands and joint-demo signaling
+
 #pragma once
-#include "bot_config.h"
-#include "color_sensor.h"
+
 #include <stdint.h>
 
+#include "color_sensor.h"
+
 class FSM {
-public:
-  enum class State {
-    Idle,
-    CrossOutbound,
-    TurnBack,
-    FindPrimaryLane,
-    AdvancePrimaryLane,
-    AlignWithPrimaryLane,
-    FollowPrimaryLane,
-    BackupFromWall,
-    TurnTowardYellow,
-    FindYellowLane,
-    AdvanceYellowLane,
-    AlignWithYellowLane,
-    FollowYellowLane,
-    TurnTowardHome,
-    CrossHome,
-    Complete
-  };
+  public:
+    enum class State {
+        Idle,
+        CrossOutbound,
+        TurnBack,
+        FindPrimaryLane,
+        AdvancePrimaryLane,
+        AlignWithPrimaryLane,
+        FollowPrimaryLane,
+        TurnTowardYellow,
+        FindYellowLane,
+        AdvanceYellowLane,
+        AlignWithYellowLane,
+        FollowYellowLane,
+        TurnTowardHome,
+        CrossHome,
+        Complete
+    };
 
-  void begin();
-  void tick();
+    void begin();
+    void tick();
+    void startRoute();
 
-  void readSensors();
-  void startRoute();
+  private:
+    static constexpr int32_t NO_SIGNAL = -1;
 
-private:
-  void handleCommand();
-  void handleManual();
-  void runRoute();
-  void serviceSignals();
+    void handleCommand();
+    void readSensors();
+    void publishTelemetryIfDue(int reflected);
+    void handleManual();
+    void runRoute();
+    void transitionTo(State next);
 
-  // used to handle movement between steps
-  void transitionTo(State next);
-  void updateLed();
+    void driveUntilWall(State next);
+    void turnThen(int degrees, State next);
+    void searchForLane(DetectedColor color, State next, bool stopAtWall);
+    void advanceThen(State next);
+    void followLaneUntilWall(DetectedColor color, State next);
+    int countsSinceEntry() const;
 
-  // implementation of "state logic"
-  void driveUntilWall(State next);
-  void turnThen(int degrees, State next);
-  void searchForLane(DetectedColor color, State next, bool stopAtWall);
-  void advanceThen(State next);
-  void backupThen(State next);
-  void followLaneUntilWall(DetectedColor color, State next);
+    void showState();
+    void updateLed();
+    void signalState(int cmd);
+    void serviceSignals();
 
-  // helpers
-  void showState();
-  void signalState(int cmd);
+    bool solo = false;
+    State state = State::CrossOutbound;
+    uint32_t manualCommand = 0;
+    uint32_t manualValue = 0;
 
-  // mode and state
-  bool solo = false;
-  State state = State::CrossOutbound;
-  uint32_t manualCommand = 0;
-  uint32_t manualValue = 0;
+    bool wall = false;
+    ColorReadings readings{};
+    DetectedColor leftColor = DetectedColor::Dark;
+    DetectedColor rightColor = DetectedColor::Dark;
 
-  // this tick's sensor readings
-  bool wall = false;
-  ColorReadings readings{};
-  DetectedColor leftColor = DetectedColor::Dark;
-  DetectedColor rightColor = DetectedColor::Dark;
+    int entryLeftCount = 0;
+    int entryRightCount = 0;
+    int consecutiveLaneReads = 0;
 
-  // recorded when the current state started
-  uint32_t stateEntryMs = 0;
-  int entryLeft = 0;   // left encoder count
-  int entryRight = 0;  // right encoder count
-  int laneMatches = 0; // consecutive ticks the target lane color was seen
+    bool entrySignalSent = false;
+    bool gotPrimaryFound = false;
+    bool gotFinished = false;
+    bool ledWhite = false;
 
-  bool entrySignalSent = false;
-  bool gotPrimaryFound = false;
-  bool gotFinished = false;
-  bool ledWhite = false;
-
-  int32_t outgoing = -1;
-  uint32_t lastSignalMs = 0;
+    int32_t pendingSignal = NO_SIGNAL;
+    uint32_t lastSignalMs = 0;
 };
